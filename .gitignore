@@ -8,6 +8,7 @@ __pycache__/
 
 # Banco vetorial local gerado pelo RAG (recriado automaticamente)
 .chroma_db/
+.user_progress.json
 
 # Segredos e variaveis de ambiente (NUNCA subir chaves no Git!)
 .env

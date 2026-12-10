@@ -1,14 +1,16 @@
 [project]
 name = "cyber-mentor-ai"
-version = "0.1.0"
-description = "Assistente local de estudos em Ciberseguranca com Ollama (RTX 4060), RAG sobre documentos proprios e interface de Chat."
+version = "0.2.0"
+description = "Estacao local de estudos em IA e Ciberseguranca (FastAPI + Linear Studio UI + Ollama RTX 4060 + RAG + Trilha Gamificada)."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "chromadb>=1.0.0",
+    "fastapi>=0.115.0",
     "ollama>=0.6.0",
     "pypdf>=5.0.0",
-    "streamlit>=1.42.0",
+    "python-multipart>=0.0.12",
+    "uvicorn>=0.34.0",
 ]
 
 [build-system]

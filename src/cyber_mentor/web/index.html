@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CyberMentor AI — Linear Studio</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">
+          <div class="brand-mark">CM</div>
+          <div class="brand-info">
+            <div class="brand-name">CyberMentor AI</div>
+            <div class="brand-sub">
+              <span id="ollama-dot" class="status-dot"></span>
+              <span id="ollama-label">Conectando Ollama...</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- PROFILE & XP PROGRESS CARD -->
+        <div class="xp-card" id="sidebar-xp-card">
+          <div class="xp-card-head">
+            <div>
+              <div class="muted-label">Patente Atual</div>
+              <div id="sb-rank" class="rank-title">Recruta Cyber</div>
+            </div>
+            <span id="sb-level" class="pill pill-accent">Nv. 1</span>
+          </div>
+          <div class="progress-track">
+            <div id="sb-bar" class="progress-fill" style="width: 0%"></div>
+          </div>
+          <div class="xp-card-foot">
+            <span id="sb-xp" class="mono accent-text">0 XP</span>
+            <span id="sb-pct" class="muted-label">0% concluído</span>
+          </div>
+        </div>
+
+        <!-- NAVIGATION -->
+        <nav class="nav-list">
+          <button class="nav-item active" data-view="track">
+            <span class="nav-left"><span class="nav-icon">◈</span> Trilha de Treinamento</span>
+            <span id="nav-track-badge" class="nav-badge">0%</span>
+          </button>
+          <button class="nav-item" data-view="chat">
+            <span class="nav-left"><span class="nav-icon">⌘</span> Chat Tutor + RAG</span>
+            <span class="nav-badge">GPU</span>
+          </button>
+          <button class="nav-item" data-view="knowledge">
+            <span class="nav-left"><span class="nav-icon">◫</span> Base PDFs (RAG)</span>
+            <span id="nav-kb-badge" class="nav-badge">0</span>
+          </button>
+          <button class="nav-item" data-view="glossary">
+            <span class="nav-left"><span class="nav-icon">❖</span> Glossário Interativo</span>
+            <span id="nav-gl-badge" class="nav-badge">34</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- LIVE RTX 4060 TELEMETRY -->
+      <div class="gpu-widget">
+        <div class="gpu-head">
+          <span id="gpu-name" class="gpu-name">NVIDIA RTX 4060</span>
+          <span id="gpu-temp" class="mono muted-label">--°C</span>
+        </div>
+        <div class="progress-track progress-sm">
+          <div id="gpu-bar" class="progress-fill progress-gpu" style="width: 0%"></div>
+        </div>
+        <div class="gpu-foot mono">
+          <span id="gpu-vram">VRAM -- / -- GB</span>
+          <span id="gpu-util">GPU --%</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="main-area">
+
+      <!-- ================= VIEW 1: TRILHA GAMIFICADA ================= -->
+      <section id="view-track" class="view active">
+        <header class="page-header">
+          <div>
+            <div class="eyebrow">Trilha Guiada • Do Zero ao Domínio</div>
+            <h1>Treinamento em IA Local &amp; Cibersegurança</h1>
+            <p class="page-desc">
+              Avance no seu ritmo: clique em <b>Estudar no Chat</b> para aprender cada etapa com o seu <code>cyber-tutor</code> e marque como concluída para acumular XP e desbloquear conquistas.
+            </p>
+          </div>
+          <button class="btn btn-primary" onclick="switchView('chat')">Abrir Chat Tutor →</button>
+        </header>
+
+        <!-- KPI CARDS -->
+        <div class="kpi-grid">
+          <div class="card kpi-card">
+            <div class="muted-label">Pontuação Acumulada</div>
+            <div id="kpi-xp" class="kpi-value mono">0 XP</div>
+            <div id="kpi-xp-sub" class="kpi-sub">de 2.750 XP totais</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="muted-label">Progresso da Trilha</div>
+            <div id="kpi-pct" class="kpi-value mono">0%</div>
+            <div id="kpi-steps-sub" class="kpi-sub">0 / 18 etapas concluídas</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="muted-label">Conquistas Desbloqueadas</div>
+            <div id="kpi-badges" class="kpi-value mono">0 / 6</div>
+            <div class="kpi-sub">Complete módulos para ganhar</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="muted-label">Dias Ativos de Estudo</div>
+            <div id="kpi-days" class="kpi-value mono">0 dias</div>
+            <div class="kpi-sub">Consistência vence intensidade</div>
+          </div>
+        </div>
+
+        <!-- BADGES STRIP -->
+        <div class="card badges-panel">
+          <div class="panel-title-row">
+            <span class="panel-title">Conquistas da Jornada</span>
+            <span class="muted-label">Desbloqueie concluindo todas as etapas de cada módulo</span>
+          </div>
+          <div id="badges-grid" class="badges-grid"></div>
+        </div>
+
+        <!-- FILTERS -->
+        <div class="filter-bar">
+          <button class="filter-chip active" data-filter="all">Todos os Módulos</button>
+          <button class="filter-chip" data-filter="pending">Pendentes</button>
+          <button class="filter-chip" data-filter="geral">Fundamentos &amp; IA</button>
+          <button class="filter-chip" data-filter="blueteam">🔵 Blue Team</button>
+          <button class="filter-chip" data-filter="redteam">🔴 Red Team &amp; AI Sec</button>
+        </div>
+
+        <!-- MODULES CONTAINER -->
+        <div id="modules-container" class="modules-stack"></div>
+      </section>
+
+      <!-- ================= VIEW 2: CHAT TUTOR + RAG ================= -->
+      <section id="view-chat" class="view">
+        <div class="chat-layout">
+          <!-- TOP CHAT TOOLBAR -->
+          <div class="chat-toolbar">
+            <div class="toolbar-group">
+              <select id="model-select" class="select-input" title="Modelo Ollama"></select>
+              <select id="mode-select" class="select-input" title="Modo de estudo">
+                <option value="Purple Team (Geral)">🟣 Purple Team (Geral)</option>
+                <option value="Blue Team (Defesa)">🔵 Blue Team (Defesa / NIST)</option>
+                <option value="Red Team (Pentest)">🔴 Red Team (Pentest / OWASP)</option>
+                <option value="Modo Quiz">📝 Modo Quiz Interativo</option>
+              </select>
+            </div>
+            <div class="toolbar-group">
+              <label class="toggle-pill" title="Consultar seus PDFs oficiais no ChromaDB">
+                <input type="checkbox" id="rag-toggle" checked />
+                <span>RAG PDFs</span>
+              </label>
+              <label class="toggle-pill" title="Explica siglas e termos técnicos com analogias simples">
+                <input type="checkbox" id="beginner-toggle" checked />
+                <span>🎓 Iniciante</span>
+              </label>
+              <button id="export-btn" class="btn btn-ghost btn-sm" title="Baixar conversa em Markdown">Exportar .md</button>
+              <button id="clear-chat-btn" class="btn btn-ghost btn-sm" title="Limpar histórico">Limpar</button>
+            </div>
+          </div>
+
+          <!-- MESSAGES STREAM -->
+          <div id="chat-messages" class="chat-messages">
+            <div id="chat-empty" class="chat-empty">
+              <div class="empty-badge">RTX 4060 • CUDA • RAG Local (2.500+ trechos)</div>
+              <h2>O que vamos estudar hoje?</h2>
+              <p>Pergunte qualquer dúvida de Cibersegurança ou IA. Suas perguntas ficam 100% na sua máquina e a IA consulta os padrões oficiais NIST, MITRE ATT&amp;CK e OWASP.</p>
+              <div class="starter-grid">
+                <button class="starter-card" data-mode="Blue Team (Defesa)" data-prompt="Segundo o NIST CSF 2.0 e o NIST SP 800-61r3, como um analista de Blue Team age em um incidente de segurança? Explique passo a passo para iniciante.">
+                  <span class="tag tag-blue">Blue Team</span>
+                  <strong>Resposta a Incidentes (NIST)</strong>
+                  <span>Etapas práticas de detecção, contenção e recuperação.</span>
+                </button>
+                <button class="starter-card" data-mode="Red Team (Pentest)" data-prompt="Segundo o NIST SP 800-115 e o OWASP, quais são as fases de um pentest ético e como começar a praticar no OWASP Juice Shop com Docker?">
+                  <span class="tag tag-red">Red Team</span>
+                  <strong>Metodologia de Pentest Ético</strong>
+                  <span>Reconhecimento, enumeração e validação em lab seguro.</span>
+                </button>
+                <button class="starter-card" data-mode="Red Team (Pentest)" data-prompt="Segundo o OWASP Top 10 for LLM Applications, o que é Prompt Injection (LLM01) e como proteger sistemas com RAG?">
+                  <span class="tag tag-accent">AI Security</span>
+                  <strong>OWASP Top 10 para LLMs</strong>
+                  <span>Entenda Prompt Injection e segurança de agentes de IA.</span>
+                </button>
+                <button class="starter-card" data-mode="Purple Team (Geral)" data-prompt="Explique o que é TCP vs UDP e me dê 5 filtros práticos no Wireshark para detectar SYN scan e tráfego DNS/HTTP.">
+                  <span class="tag tag-neutral">Redes</span>
+                  <strong>Wireshark na Prática</strong>
+                  <span>Filtros essenciais para analisar pacotes na rede.</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- COMPOSER -->
+          <form id="chat-form" class="chat-composer">
+            <textarea
+              id="chat-input"
+              rows="1"
+              placeholder="Pergunte sobre Blue Team, Red Team, Wireshark, Linux, RAG ou peça um Quiz... (Enter envia, Shift+Enter quebra linha)"
+            ></textarea>
+            <button id="send-btn" type="submit" class="btn btn-primary send-btn">Enviar →</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ================= VIEW 3: BASE DE CONHECIMENTO ================= -->
+      <section id="view-knowledge" class="view">
+        <header class="page-header">
+          <div>
+            <div class="eyebrow">Retrieval-Augmented Generation • ChromaDB</div>
+            <h1>Base de Conhecimento (PDFs &amp; Guias)</h1>
+            <p class="page-desc">
+              Todos os arquivos abaixo são divididos em trechos e indexados localmente na CPU (ONNX), mantendo 100% da VRAM da RTX 4060 livre para o modelo responder.
+            </p>
+          </div>
+          <button id="reindex-btn" class="btn btn-ghost">↻ Reindexar Base</button>
+        </header>
+
+        <!-- UPLOAD CARD -->
+        <div class="card upload-card">
+          <div class="upload-controls">
+            <div>
+              <div class="panel-title">Adicionar novos materiais (.pdf, .md, .txt)</div>
+              <div class="muted-label">Escolha a categoria para ativar os filtros automáticos de Blue Team e Red Team no Chat.</div>
+            </div>
+            <div class="upload-actions">
+              <select id="upload-category" class="select-input">
+                <option value="blueteam">🔵 Blue Team (Defesa)</option>
+                <option value="redteam">🔴 Red Team (Ataque Ético / AI Sec)</option>
+                <option value="geral">📄 Geral / Anotações</option>
+              </select>
+              <label class="btn btn-primary upload-label">
+                + Escolher Arquivos
+                <input id="upload-input" type="file" accept=".pdf,.md,.txt" multiple hidden />
+              </label>
+            </div>
+          </div>
+          <div id="upload-status" class="upload-status hidden"></div>
+        </div>
+
+        <!-- DOCS LIST -->
+        <div id="kb-summary" class="muted-label" style="margin-bottom: 10px;"></div>
+        <div id="kb-grid" class="kb-grid"></div>
+      </section>
+
+      <!-- ================= VIEW 4: GLOSSARIO INTERATIVO ================= -->
+      <section id="view-glossary" class="view">
+        <header class="page-header">
+          <div>
+            <div class="eyebrow">Referência Rápida para Iniciantes</div>
+            <h1>Glossário de Termos, Siglas &amp; Analogias</h1>
+            <p class="page-desc">
+              Esqueceu o que significa <code>VRAM</code>, <code>RAG</code>, <code>CUDA</code>, <code>Host-Only</code> ou <code>NIST</code>? Pesquise aqui em segundos.
+            </p>
+          </div>
+        </header>
+
+        <div class="glossary-controls">
+          <input id="glossary-search" type="search" class="text-input" placeholder="Buscar termo, sigla ou palavra-chave (ex.: CUDA, RAG, Wireshark, Git, OWASP)..." />
+          <div id="glossary-cats" class="filter-bar" style="margin: 0;"></div>
+        </div>
+
+        <div id="glossary-grid" class="glossary-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

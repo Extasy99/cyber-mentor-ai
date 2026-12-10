@@ -1,60 +1,35 @@
-# 🛡️ CyberMentor AI
+# 🛡️ CyberMentor AI — Linear Studio
 
-Assistente local de estudos em **Cibersegurança** construído com **Ollama** (modelo customizado `cyber-tutor`), **RAG local** (ChromaDB + embeddings ONNX em CPU) e interface de **Chat Web em Streamlit** — 100% privado, sem custos de API e otimizado para GPUs de 8 GB de VRAM (ex.: NVIDIA RTX 4060).
+Estação local de estudos em **IA e Cibersegurança (Blue Team & Red Team)** construída com **FastAPI**, interface **Linear Studio** (streaming SSE em tempo real), **Ollama** (`cyber-tutor` na RTX 4060), **RAG local** (ChromaDB + ONNX na CPU) e **Trilha Gamificada** (XP, patentes, barra de progresso e conquistas).
 
 ## Arquitetura
 
 ```mermaid
 flowchart LR
-    User["Estudante (Chat Web Streamlit)"] --> App["src/cyber_mentor/app.py"]
-    Docs["knowledge_base/ (.md, .pdf, .txt)"] --> RAG["ChromaDB + ONNX Embeddings (CPU)"]
-    App --> RAG
-    RAG -- "Top-K trechos relevantes" --> App
-    App -- "Prompt aumentado + streaming" --> Ollama["Ollama: cyber-tutor (qwen2.5:7b na RTX 4060)"]
-    Ollama --> User
+    UI["Interface Linear Studio (HTML/CSS/JS + SSE)"] <--> API["FastAPI (src/cyber_mentor/server.py)"]
+    API <--> Track["Trilha Gamificada + Glossário (curriculum.py)"]
+    API <--> RAG["RAG Local ChromaDB + ONNX CPU (rag.py)"]
+    Docs["knowledge_base/ (NIST, MITRE, OWASP PDFs)"] --> RAG
+    API <--> Ollama["Ollama: cyber-tutor (qwen2.5:7b na RTX 4060)"]
 ```
 
-### Decisão de Engenharia (Por que Embeddings na CPU + LLM na GPU?)
-Com `OLLAMA_MAX_LOADED_MODELS=1` em uma GPU de 8 GB, manter os embeddings leves (ONNX) rodando na CPU (~15 ms por busca) garante que o modelo `cyber-tutor` (`4,6 GB`) fique **100% residente na VRAM da RTX 4060** sem ser descarregado a cada pergunta.
-
-## Estrutura do Repositório
-
-```text
-cyber-mentor-ai/
-├── .gitignore                 # Bloqueia .venv, .chroma_db, .env e arquivos de pesos (.gguf/.safetensors)
-├── Modelfile                  # Receita do modelo `cyber-tutor` no Ollama
-├── pyproject.toml             # Dependências gerenciadas com `uv`
-├── knowledge_base/            # Seus PDFs, anotações e cheatsheets de Cibersegurança
-└── src/cyber_mentor/
-    ├── config.py              # Configurações centralizadas
-    ├── rag.py                 # Extração de texto, chunking, indexação e busca no ChromaDB
-    └── app.py                 # Interface de Chat Web com streaming e citações de fontes
-```
+## Recursos Principais
+- **Trilha Gamificada (6 Módulos / 18 Etapas):** ganhe XP, suba de patente, desbloqueie 6 conquistas e clique em **"Estudar no Chat →"** para aprender cada tópico com a IA.
+- **Chat Tutor com Streaming SSE & Telemetria GPU:** acompanhe VRAM e temperatura da RTX 4060 ao vivo, alterne entre **Blue Team**, **Red Team**, **Purple Team** e **Modo Quiz**, e exporte suas sessões em `.md`.
+- **Base de Conhecimento (RAG) Oficial:** 6 PDFs oficiais (NIST CSF 2.0, NIST SP 800-61r3, MITRE ATT&CK, NIST SP 800-115, OWASP WSTG e OWASP LLM Top 10) + upload de novos PDFs/MDs pela interface.
+- **Glossário Interativo Embutido:** 34 termos e siglas explicados com analogias práticas.
 
 ## Como Rodar Localmente
 
-### Pré-requisitos
-- [Ollama](https://ollama.com/) instalado e rodando
-- [uv](https://docs.astral.sh/uv/) + Python 3.12+
+```powershell
+# 1. Criar o modelo customizado no Ollama
+ollama pull qwen2.5:7b
+ollama create cyber-tutor -f Modelfile
 
-### Passo a passo
-1. Baixe o modelo base e crie o modelo customizado `cyber-tutor`:
-   ```bash
-   ollama pull qwen2.5:7b
-   ollama create cyber-tutor -f Modelfile
-   ```
-2. Instale as dependências isoladas no `.venv`:
-   ```bash
-   uv sync
-   ```
-3. Inicie a interface de Chat:
-   ```bash
-   uv run streamlit run src/cyber_mentor/app.py
-   ```
+# 2. Instalar dependências isoladas
+uv sync
 
-## Como Evoluir Este Projeto
-- **Adicionar novos materiais:** jogue seus PDFs e anotações `.md` em `knowledge_base/` (ou envie pela barra lateral do chat) e clique em **Reindexar**.
-- **Próximo nível (Fine-Tuning QLoRA):** crie uma pasta `training/` com scripts **PEFT/Unsloth** para treinar adaptadores LoRA 4-bit na RTX 4060 e publique os pesos treinados no **Hugging Face Hub**, mantendo apenas o código leve no GitHub.
-
-## Uso Ético
-Este projeto tem finalidade estritamente **educacional e defensiva** (estudos de Redes, OWASP, Blue Team e laboratórios isolados/autorizados). Nunca suba credenciais, chaves de API ou documentos confidenciais no Git.
+# 3. Iniciar a aplicação (ou dar 2 cliques em iniciar_chat.bat)
+uv run python -m cyber_mentor.server
+```
+Acesse **`http://127.0.0.1:8000`** no navegador.
