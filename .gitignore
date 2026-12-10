@@ -1,0 +1,32 @@
+# Ambientes virtuais e caches Python
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+
+# Banco vetorial local gerado pelo RAG (recriado automaticamente)
+.chroma_db/
+
+# Segredos e variaveis de ambiente (NUNCA subir chaves no Git!)
+.env
+.env.*
+!.env.example
+
+# Pesos de modelos grandes (use Hugging Face Hub ou Ollama para modelos)
+*.gguf
+*.bin
+*.safetensors
+*.pt
+*.pth
+*.onnx
+
+# Documentos privados opcionais
+knowledge_base/private/
+
+# Sistema operacional / IDEs
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
