@@ -8,6 +8,13 @@ const state = {
   glossary: null,
   messages: [],
   streaming: false,
+  quiz: {
+    step: null,
+    data: null,
+    answers: {},
+    graded: false,
+    loading: false,
+  },
 };
 
 // ================= UTILITIES =================
@@ -221,6 +228,8 @@ function renderCurriculum() {
         ? '<span class="tag tag-blue">Blue Team</span>'
         : mod.team === "redteam"
         ? '<span class="tag tag-red">Red Team</span>'
+        : mod.team === "linux"
+        ? '<span class="tag tag-amber">🐧 Linux</span>'
         : '<span class="tag tag-accent">Fundamentos &amp; IA</span>';
 
     const card = document.createElement("div");
@@ -249,29 +258,37 @@ function renderCurriculum() {
     filteredSteps.forEach((s) => {
       const row = document.createElement("div");
       row.className = `step-row ${s.done ? "done" : ""}`;
+      const scoreBadge =
+        s.best_score != null
+          ? `<span class="tag tag-green">✓ Quiz ${s.best_score}/5</span>`
+          : "";
       row.innerHTML = `
         <div class="step-main">
-          <button class="step-check ${s.done ? "checked" : ""}" title="Marcar etapa">${s.done ? "✓" : ""}</button>
+          <button class="step-check ${s.done ? "checked" : ""}" title="${s.done ? "Desmarcar etapa" : "Fazer Quiz de validação para concluir"}">${s.done ? "✓" : ""}</button>
           <div style="min-width:0;flex:1">
             <div class="step-title">${escapeHtml(s.title)}</div>
             <div class="step-summary">${escapeHtml(s.summary)}</div>
             <div class="step-meta">
               <span class="pill pill-accent">+${s.xp} XP</span>
+              ${scoreBadge}
               <span class="cmd-chip" title="Clique para copiar comando">${escapeHtml(s.command)}</span>
             </div>
           </div>
         </div>
         <div class="step-actions">
           <button class="btn btn-ghost btn-sm study-btn">Estudar no Chat →</button>
-          <button class="btn btn-sm ${s.done ? "btn-done" : "btn-primary"} toggle-btn">
-            ${s.done ? "✓ Concluída" : `Concluir +${s.xp} XP`}
+          <button class="btn btn-sm ${s.done ? "btn-done" : "btn-primary"} quiz-btn">
+            ${s.done ? "✓ Refazer Quiz" : `Quiz (+${s.xp} XP)`}
           </button>
         </div>
       `;
 
       row.querySelector(".cmd-chip").addEventListener("click", () => copyCommand(s.command));
-      row.querySelector(".step-check").addEventListener("click", () => handleToggleStep(s));
-      row.querySelector(".toggle-btn").addEventListener("click", () => handleToggleStep(s));
+      row.querySelector(".step-check").addEventListener("click", () => {
+        if (s.done) handleUncheckStep(s);
+        else openQuizModal(s, true);
+      });
+      row.querySelector(".quiz-btn").addEventListener("click", () => openQuizModal(s, true));
       row.querySelector(".study-btn").addEventListener("click", () => launchLessonInChat(s));
       listEl.appendChild(row);
     });
@@ -280,26 +297,185 @@ function renderCurriculum() {
   });
 }
 
-async function handleToggleStep(step) {
-  const prevBadges = state.curriculum ? state.curriculum.unlocked_badge_count : 0;
+async function handleUncheckStep(step) {
   const res = await fetch(`/api/curriculum/${step.id}/toggle`, { method: "POST" });
+  state.curriculum = await res.json();
+  renderCurriculum();
+  showToast(`Etapa reaberta: ${step.title}`);
+}
+
+// ================= VALIDATION QUIZ MODAL (5 QUESTIONS) =================
+function closeQuizModal() {
+  document.getElementById("quiz-modal").classList.add("hidden");
+  state.quiz.loading = false;
+}
+
+async function openQuizModal(step, useAi = true) {
+  state.quiz = { step, data: null, answers: {}, graded: false, loading: true };
+  const modal = document.getElementById("quiz-modal");
+  modal.classList.remove("hidden");
+
+  document.getElementById("quiz-title").textContent = step.title;
+  document.getElementById("quiz-source-pill").textContent = useAi ? "⚡ Gerando na RTX 4060..." : "📚 Banco Curado";
+  document.getElementById("quiz-progress-text").textContent = "Preparando 5 perguntas...";
+  const submitBtn = document.getElementById("quiz-submit-btn");
+  submitBtn.disabled = true;
+  submitBtn.textContent = "Corrigir e Validar Quiz →";
+
+  const body = document.getElementById("quiz-body");
+  body.innerHTML = `
+    <div class="quiz-loading">
+      <div class="quiz-spinner"></div>
+      <div>${useAi ? "Consultando seus PDFs (RAG) e gerando 5 perguntas inéditas na RTX 4060..." : "Carregando 5 perguntas curadas..."}</div>
+    </div>`;
+
+  try {
+    const modelSel = document.getElementById("model-select");
+    const model = modelSel && modelSel.value ? modelSel.value : "cyber-tutor";
+    const res = await fetch(`/api/curriculum/${step.id}/quiz`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model, use_ai: useAi }),
+    });
+    const data = await res.json();
+    state.quiz.data = data;
+    state.quiz.loading = false;
+    document.getElementById("quiz-source-pill").textContent =
+      data.source === "ai" ? `⚡ IA (${data.model})` : "📚 Banco Curado";
+    renderQuizQuestions();
+    refreshStatus(false);
+  } catch (err) {
+    state.quiz.loading = false;
+    body.innerHTML = `<div class="quiz-banner fail">Erro ao gerar quiz: ${escapeHtml(err.message)}</div>`;
+  }
+}
+
+function renderQuizQuestions(resultBannerHtml = "") {
+  const qData = state.quiz.data;
+  if (!qData) return;
+  const body = document.getElementById("quiz-body");
+  const letters = ["A", "B", "C", "D"];
+
+  let html = resultBannerHtml;
+  qData.questions.forEach((q, qi) => {
+    const picked = state.quiz.answers[qi];
+    html += `<div class="quiz-q-card"><div class="quiz-q-title">${qi + 1}. ${escapeHtml(q.question)}</div><div class="quiz-options">`;
+    q.options.forEach((opt, oi) => {
+      let cls = "quiz-opt";
+      if (state.quiz.graded) {
+        if (oi === q.correct_index) cls += " correct";
+        else if (picked === oi && oi !== q.correct_index) cls += " wrong";
+      } else if (picked === oi) {
+        cls += " selected";
+      }
+      html += `
+        <button class="${cls}" ${state.quiz.graded ? "disabled" : ""} onclick="selectQuizOption(${qi}, ${oi})">
+          <span class="quiz-letter">${letters[oi]})</span>
+          <span>${escapeHtml(opt)}</span>
+        </button>`;
+    });
+    html += `</div>`;
+    if (state.quiz.graded) {
+      html += `<div class="quiz-exp"><b>Explicação:</b> ${escapeHtml(q.explanation)}</div>`;
+    }
+    html += `</div>`;
+  });
+
+  body.innerHTML = html;
+
+  const answeredCount = Object.keys(state.quiz.answers).length;
+  const total = qData.questions.length;
+  document.getElementById("quiz-progress-text").textContent = state.quiz.graded
+    ? "Quiz corrigido — revise as explicações acima"
+    : `${answeredCount} / ${total} respondidas`;
+
+  const submitBtn = document.getElementById("quiz-submit-btn");
+  if (state.quiz.graded) {
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Fechar Modal";
+  } else {
+    submitBtn.disabled = answeredCount < total;
+    submitBtn.textContent = `Corrigir e Validar (${answeredCount}/${total}) →`;
+  }
+}
+
+window.selectQuizOption = function (qIdx, optIdx) {
+  if (state.quiz.graded) return;
+  state.quiz.answers[qIdx] = optIdx;
+  renderQuizQuestions();
+};
+
+async function submitQuizValidation() {
+  if (state.quiz.graded) {
+    closeQuizModal();
+    return;
+  }
+  const qData = state.quiz.data;
+  const step = state.quiz.step;
+  if (!qData || !step) return;
+
+  let score = 0;
+  qData.questions.forEach((q, qi) => {
+    if (state.quiz.answers[qi] === q.correct_index) score++;
+  });
+  const total = qData.questions.length;
+  const passScore = qData.pass_score || 4;
+  const passed = score >= passScore;
+  state.quiz.graded = true;
+
+  const prevBadges = state.curriculum ? state.curriculum.unlocked_badge_count : 0;
+  const res = await fetch(`/api/curriculum/${step.id}/complete`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ score, total }),
+  });
   const updated = await res.json();
   state.curriculum = updated;
   renderCurriculum();
 
-  if (updated.last_action === "completed") {
+  const banner = passed
+    ? `<div class="quiz-banner pass">
+         <span>🎉 Aprovado! Você acertou <b>${score}/${total}</b> — Etapa validada e <b>+${step.xp} XP</b> creditados!</span>
+       </div>`
+    : `<div class="quiz-banner fail">
+         <span>Quase lá! Você acertou <b>${score}/${total}</b> (precisa de ${passScore}/${total} para validar). Revise as explicações abaixo ou estude no Chat e tente de novo!</span>
+         <button class="btn btn-ghost btn-sm" onclick="openQuizModal(state.quiz.step, true)">🔄 Tentar novamente</button>
+       </div>`;
+
+  renderQuizQuestions(banner);
+  document.getElementById("quiz-body").scrollTop = 0;
+
+  if (passed) {
     if (updated.unlocked_badge_count > prevBadges) {
-      showToast(`🏆 Conquista desbloqueada +${step.xp} XP! Patente: ${updated.rank.title}`);
+      showToast(`🏆 Conquista desbloqueada! Quiz ${score}/${total} (+${step.xp} XP) • Patente: ${updated.rank.title}`);
     } else {
-      showToast(`⚡ Etapa concluída! +${step.xp} XP (Total: ${updated.xp} XP)`);
+      showToast(`🎉 Etapa validada no Quiz (${score}/${total})! +${step.xp} XP`);
     }
   }
 }
+
+document.getElementById("quiz-close-btn").addEventListener("click", closeQuizModal);
+document.getElementById("quiz-modal").addEventListener("click", (e) => {
+  if (e.target.id === "quiz-modal") closeQuizModal();
+});
+document.getElementById("quiz-submit-btn").addEventListener("click", submitQuizValidation);
+document.getElementById("quiz-regen-ai").addEventListener("click", () => {
+  if (state.quiz.step) openQuizModal(state.quiz.step, true);
+});
+document.getElementById("quiz-fast-btn").addEventListener("click", () => {
+  if (state.quiz.step) openQuizModal(state.quiz.step, false);
+});
+document.getElementById("quiz-study-btn").addEventListener("click", () => {
+  const s = state.quiz.step;
+  closeQuizModal();
+  if (s) launchLessonInChat(s);
+});
 
 function launchLessonInChat(step) {
   const modeSel = document.getElementById("mode-select");
   if (step.team === "blueteam") modeSel.value = "Blue Team (Defesa)";
   else if (step.team === "redteam") modeSel.value = "Red Team (Pentest)";
+  else if (step.team === "linux") modeSel.value = "Linux do Zero (Terminal)";
   else modeSel.value = "Purple Team (Geral)";
 
   switchView("chat");
@@ -419,8 +595,22 @@ async function sendChatMessage(promptText) {
     if (retrievedSources.length) {
       const items = retrievedSources
         .map((s) => {
-          const cls = s.team === "blueteam" ? "tag-blue" : s.team === "redteam" ? "tag-red" : "tag-green";
-          const lbl = s.team === "blueteam" ? "Blue Team" : s.team === "redteam" ? "Red Team" : "Guia";
+          const cls =
+            s.team === "blueteam"
+              ? "tag-blue"
+              : s.team === "redteam"
+              ? "tag-red"
+              : s.team === "linux"
+              ? "tag-amber"
+              : "tag-green";
+          const lbl =
+            s.team === "blueteam"
+              ? "Blue Team"
+              : s.team === "redteam"
+              ? "Red Team"
+              : s.team === "linux"
+              ? "Linux"
+              : "Guia";
           return `
             <div class="source-item">
               <div class="source-item-head">
@@ -510,8 +700,22 @@ async function loadKnowledge() {
   const grid = document.getElementById("kb-grid");
   grid.innerHTML = data.files
     .map((f) => {
-      const cls = f.team === "blueteam" ? "tag-blue" : f.team === "redteam" ? "tag-red" : "tag-green";
-      const lbl = f.team === "blueteam" ? "Blue Team" : f.team === "redteam" ? "Red Team" : "Guia";
+      const cls =
+        f.team === "blueteam"
+          ? "tag-blue"
+          : f.team === "redteam"
+          ? "tag-red"
+          : f.team === "linux"
+          ? "tag-amber"
+          : "tag-green";
+      const lbl =
+        f.team === "blueteam"
+          ? "Blue Team"
+          : f.team === "redteam"
+          ? "Red Team"
+          : f.team === "linux"
+          ? "Linux"
+          : "Guia";
       return `
         <div class="card kb-doc">
           <div style="min-width:0">

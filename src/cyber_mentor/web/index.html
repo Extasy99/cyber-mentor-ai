@@ -87,7 +87,7 @@
             <div class="eyebrow">Trilha Guiada • Do Zero ao Domínio</div>
             <h1>Treinamento em IA Local &amp; Cibersegurança</h1>
             <p class="page-desc">
-              Avance no seu ritmo: clique em <b>Estudar no Chat</b> para aprender cada etapa com o seu <code>cyber-tutor</code> e marque como concluída para acumular XP e desbloquear conquistas.
+              Avance no seu ritmo: clique em <b>Estudar no Chat</b> para aprender cada etapa com o seu <code>cyber-tutor</code> e passe no <b>Quiz de Validação (4/5 acertos)</b> para concluir a etapa, acumular XP e desbloquear conquistas.
             </p>
           </div>
           <button class="btn btn-primary" onclick="switchView('chat')">Abrir Chat Tutor →</button>
@@ -131,6 +131,7 @@
           <button class="filter-chip active" data-filter="all">Todos os Módulos</button>
           <button class="filter-chip" data-filter="pending">Pendentes</button>
           <button class="filter-chip" data-filter="geral">Fundamentos &amp; IA</button>
+          <button class="filter-chip" data-filter="linux">🐧 Linux do Zero</button>
           <button class="filter-chip" data-filter="blueteam">🔵 Blue Team</button>
           <button class="filter-chip" data-filter="redteam">🔴 Red Team &amp; AI Sec</button>
         </div>
@@ -148,6 +149,7 @@
               <select id="model-select" class="select-input" title="Modelo Ollama"></select>
               <select id="mode-select" class="select-input" title="Modo de estudo">
                 <option value="Purple Team (Geral)">🟣 Purple Team (Geral)</option>
+                <option value="Linux do Zero (Terminal)">🐧 Linux do Zero (Terminal)</option>
                 <option value="Blue Team (Defesa)">🔵 Blue Team (Defesa / NIST)</option>
                 <option value="Red Team (Pentest)">🔴 Red Team (Pentest / OWASP)</option>
                 <option value="Modo Quiz">📝 Modo Quiz Interativo</option>
@@ -189,10 +191,10 @@
                   <strong>OWASP Top 10 para LLMs</strong>
                   <span>Entenda Prompt Injection e segurança de agentes de IA.</span>
                 </button>
-                <button class="starter-card" data-mode="Purple Team (Geral)" data-prompt="Explique o que é TCP vs UDP e me dê 5 filtros práticos no Wireshark para detectar SYN scan e tráfego DNS/HTTP.">
-                  <span class="tag tag-neutral">Redes</span>
-                  <strong>Wireshark na Prática</strong>
-                  <span>Filtros essenciais para analisar pacotes na rede.</span>
+                <button class="starter-card" data-mode="Linux do Zero (Terminal)" data-prompt="Sou iniciante absoluto em Linux. Me explique a árvore de diretórios (/, /etc, /var/log, /home), permissões chmod e os 10 primeiros comandos que devo treinar hoje no meu Ubuntu WSL2.">
+                  <span class="tag tag-amber">Linux do Zero</span>
+                  <strong>Primeiros Passos no Terminal Linux</strong>
+                  <span>Diretórios, permissões, pipes, grep e comandos essenciais.</span>
                 </button>
               </div>
             </div>
@@ -232,6 +234,7 @@
             </div>
             <div class="upload-actions">
               <select id="upload-category" class="select-input">
+                <option value="linux">🐧 Linux (Fundamentos)</option>
                 <option value="blueteam">🔵 Blue Team (Defesa)</option>
                 <option value="redteam">🔴 Red Team (Ataque Ético / AI Sec)</option>
                 <option value="geral">📄 Geral / Anotações</option>
@@ -270,6 +273,34 @@
         <div id="glossary-grid" class="glossary-grid"></div>
       </section>
     </main>
+  </div>
+
+  <!-- QUIZ VALIDATION MODAL -->
+  <div id="quiz-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <div class="eyebrow">Quiz de Validação • Mínimo 4/5 acertos (80%)</div>
+          <h2 id="quiz-title" class="modal-title">Carregando Quiz...</h2>
+        </div>
+        <div class="modal-head-actions">
+          <span id="quiz-source-pill" class="pill pill-accent">⚡ RTX 4060</span>
+          <button id="quiz-regen-ai" class="btn btn-ghost btn-sm" title="Gerar 5 novas perguntas com a RTX 4060">↻ Novas (IA)</button>
+          <button id="quiz-fast-btn" class="btn btn-ghost btn-sm" title="Usar banco curado instantâneo">📚 Banco Curado</button>
+          <button id="quiz-close-btn" class="btn btn-ghost btn-sm" title="Fechar">✕</button>
+        </div>
+      </div>
+
+      <div id="quiz-body" class="modal-body"></div>
+
+      <div class="modal-footer">
+        <span id="quiz-progress-text" class="mono muted-label">0 / 5 respondidas</span>
+        <div class="modal-foot-actions">
+          <button id="quiz-study-btn" class="btn btn-ghost btn-sm">💬 Estudar no Chat</button>
+          <button id="quiz-submit-btn" class="btn btn-primary" disabled>Corrigir e Validar Quiz →</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- TOAST CONTAINER -->

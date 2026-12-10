@@ -33,6 +33,8 @@ def _detect_team(rel_path: str) -> str:
         return "blueteam"
     if lower.startswith("redteam/"):
         return "redteam"
+    if lower.startswith("linux/"):
+        return "linux"
     return "geral"
 
 
@@ -102,8 +104,15 @@ class CyberRAG:
         ]
         return sorted(files)
 
+    def _refresh_collection(self) -> None:
+        self.collection = self.client.get_or_create_collection(name=COLLECTION_NAME)
+
     def count_chunks(self) -> int:
-        return self.collection.count()
+        try:
+            return self.collection.count()
+        except Exception:
+            self._refresh_collection()
+            return self.collection.count()
 
     def reindex(self) -> tuple[int, int]:
         """Reindexa todos os arquivos de knowledge_base/. Retorna (arquivos, chunks)."""
@@ -154,13 +163,16 @@ class CyberRAG:
             return []
 
         k = min(top_k, total)
-        where_clause = {"team": team_filter} if team_filter in {"blueteam", "redteam"} else None
+        where_clause = {"team": team_filter} if team_filter in {"blueteam", "redteam", "linux"} else None
 
         try:
             res = self.collection.query(query_texts=[query], n_results=k, where=where_clause)
         except Exception:
-            # Fallback sem filtro caso o indice antigo ainda nao tenha o campo 'team'
-            res = self.collection.query(query_texts=[query], n_results=k)
+            self._refresh_collection()
+            try:
+                res = self.collection.query(query_texts=[query], n_results=k, where=where_clause)
+            except Exception:
+                res = self.collection.query(query_texts=[query], n_results=k)
 
         docs = res.get("documents", [[]])[0]
         metas = res.get("metadatas", [[]])[0]
@@ -196,6 +208,10 @@ def build_rag_prompt(
     elif "Red Team" in study_mode:
         directives.append(
             "Foco de estudo: RED TEAM ETICO EM LAB ISOLADO (metodologia de testes, como vulnerabilidades funcionam conceitualmente, validacao segura e remediacao)."
+        )
+    elif "Linux" in study_mode:
+        directives.append(
+            "Foco de estudo: LINUX DO ZERO AO INTERMEDIARIO (navegacao, arvore de diretorios, permissoes rwx/chmod/sudo, pipes/grep/find, processos/servicos, redes no Linux e scripts Bash) com exemplos praticos para rodar no Ubuntu WSL2."
         )
     elif "Quiz" in study_mode:
         directives.append(

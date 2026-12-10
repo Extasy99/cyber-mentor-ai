@@ -50,8 +50,54 @@ MODULES: list[dict[str, Any]] = [
         ],
     },
     {
-        "id": "mod2",
+        "id": "mod_linux",
         "week": "Módulo 2",
+        "title": "Linux do Zero ao Terminal Confiante",
+        "subtitle": "A base obrigatória antes de ataque e defesa: pastas, comandos, pipes, permissões, processos e Bash.",
+        "team": "linux",
+        "badge": {"id": "badge_linux", "icon": "🐧", "name": "Mestre do Terminal", "desc": "Completou o Módulo 2 (Linux do Zero)"},
+        "steps": [
+            {
+                "id": "mlin_s1",
+                "title": "Árvore de Diretórios (/ /etc /var/log) e os 12 Primeiros Comandos",
+                "xp": 100,
+                "team": "linux",
+                "summary": "Perca o medo da tela preta: entenda onde ficam configurações e logs no Linux e navegue com pwd, ls -la, cd, mkdir, cat, cp, mv e nano.",
+                "command": "pwd && ls -la ~ && ls /etc /var/log",
+                "chat_prompt": "Sou iniciante absoluto em Linux. Me ensine de forma bem simples como funciona a árvore de diretórios (/, /home, /etc, /var/log, /tmp) e dê uma mini prática guiada com pwd, ls -la, cd, mkdir, touch, cat e nano.",
+            },
+            {
+                "id": "mlin_s2",
+                "title": "Buscas, Filtros e Pipes (|, >, grep, find, tail)",
+                "xp": 150,
+                "team": "linux",
+                "summary": "Aprenda a conectar comandos com o pipe '|' para filtrar textos, achar arquivos escondidos e ler logs como um profissional.",
+                "command": 'cat /etc/passwd | grep "/bin/bash"',
+                "chat_prompt": "Explique para um iniciante o que são pipes (|), redirecionamentos (> e >>) e como usar grep, find e tail com 5 exemplos práticos que eu posso testar agora no meu Ubuntu WSL2.",
+            },
+            {
+                "id": "mlin_s3",
+                "title": "Usuários, sudo e Permissões Linux (rwx, chmod, chown, SUID)",
+                "xp": 150,
+                "team": "linux",
+                "summary": "Decifre códigos como -rwxr-xr-- e chmod 600/755, entenda o poder do root/sudo e por que permissões mal feitas causam invasões.",
+                "command": "whoami && id && ls -la ~/.ssh",
+                "chat_prompt": "Me explique passo a passo como ler permissões no Linux (-rwxr-xr--), como calcular chmod 600 e 755, o que faz o sudo e o que é o bit SUID com exemplos simples.",
+            },
+            {
+                "id": "mlin_s4",
+                "title": "Processos, Serviços, Redes no Linux e Seu 1º Script Bash",
+                "xp": 200,
+                "team": "linux",
+                "summary": "Veja processos e portas abertas (ps aux, ss -tulnp, ip a), gerencie pacotes com apt e escreva seu primeiro script executável .sh.",
+                "command": "ip a && ss -tulnp && ps aux | head -n 15",
+                "chat_prompt": "Me ensine os comandos essenciais de processos, serviços (systemctl), apt e redes no Linux (ip a, ss -tulnp, curl) e me ajude a criar e rodar meu primeiro script Bash (.sh) no Ubuntu WSL2.",
+            },
+        ],
+    },
+    {
+        "id": "mod2",
+        "week": "Módulo 3",
         "title": "Git, GitHub e Segurança no Código",
         "subtitle": "Versionamento profissional, portfólio público e proteção contra vazamento de segredos.",
         "team": "geral",
@@ -88,7 +134,7 @@ MODULES: list[dict[str, Any]] = [
     },
     {
         "id": "mod3",
-        "week": "Módulo 3",
+        "week": "Módulo 4",
         "title": "Python, RAG e Engenharia de IA",
         "subtitle": "Entenda por dentro como este site funciona e ganhe autonomia para criar outro do zero.",
         "team": "geral",
@@ -125,7 +171,7 @@ MODULES: list[dict[str, Any]] = [
     },
     {
         "id": "mod4",
-        "week": "Módulo 4",
+        "week": "Módulo 5",
         "title": "Redes, Wireshark & Blue Team (Defesa)",
         "subtitle": "Aprenda a enxergar o tráfego de rede e responder a incidentes usando NIST e MITRE ATT&CK.",
         "team": "blueteam",
@@ -162,7 +208,7 @@ MODULES: list[dict[str, Any]] = [
     },
     {
         "id": "mod5",
-        "week": "Módulo 5",
+        "week": "Módulo 6",
         "title": "Red Team Ético & Laboratórios Isolados",
         "subtitle": "Teste vulnerabilidades reais em containers Docker e VMs isoladas sem nenhum risco ao host.",
         "team": "redteam",
@@ -199,7 +245,7 @@ MODULES: list[dict[str, Any]] = [
     },
     {
         "id": "mod6",
-        "week": "Módulo 6",
+        "week": "Módulo 7",
         "title": "Segurança de IA & Apresentação Profissional",
         "subtitle": "Diferencial raro de mercado: OWASP LLM Top 10 + domínio para entrevistas e portfólio.",
         "team": "redteam",
@@ -262,6 +308,15 @@ GLOSSARY: list[dict[str, str]] = [
     {"term": "Commit / Branch / Push", "category": "Git & Python", "definition": "Commit grava um ponto da história; Branch (main) é a linha do tempo; Push envia para o GitHub.", "analogy": "Salvar o jogo → escolher a linha do tempo → sincronizar na nuvem."},
     {"term": ".gitignore", "category": "Git & Python", "definition": "Lista de arquivos que o Git ignora sempre (.venv, .chroma_db, .env, pesos .gguf e chaves privadas).", "analogy": "Lista de itens proibidos na mala para nunca vazar segredos nem travar o upload."},
     {"term": "GitHub CLI (gh) & OAuth", "category": "Git & Python", "definition": "Ferramenta de terminal autenticada pelo navegador que permite ao comando 'git subir' criar e enviar repos automaticamente.", "analogy": "Crachá digital criptografado no Cofre do Windows sem precisar digitar senha."},
+    # Linux & Terminal
+    {"term": "Shell / Bash", "category": "Linux & Terminal", "definition": "Interpretador de comandos do Linux (a tela de texto onde você digita comandos e escreve scripts .sh de automação).", "analogy": "O tradutor que lê o que você digita e manda o sistema operacional executar."},
+    {"term": "Root & sudo", "category": "Linux & Terminal", "definition": "root é o superadministrador com poder total no Linux; sudo permite executar 1 comando pontual com privilégio administrativo de forma segura.", "analogy": "A chave mestra do prédio: você só pega na portaria (sudo) quando precisa abrir uma sala restrita."},
+    {"term": "Árvore Linux (/ /etc /var/log)", "category": "Linux & Terminal", "definition": "Estrutura única de pastas a partir da raiz '/': /etc guarda configurações, /var/log guarda registros de eventos e /home guarda arquivos dos usuários.", "analogy": "Um prédio organizado por andares fixos: configurações sempre no andar /etc e câmeras/registros no /var/log."},
+    {"term": "Permissões (rwx / chmod)", "category": "Linux & Terminal", "definition": "Define quem pode Ler (r=4), Escrever (w=2) ou Executar (x=1) um arquivo: Dono, Grupo e Outros. chmod altera essas permissões (ex.: chmod 600 ou 755).", "analogy": "Crachás de acesso em cada pasta definindo quem só olha, quem altera e quem pode ligar a máquina."},
+    {"term": "Pipe (|) & grep", "category": "Linux & Terminal", "definition": "O pipe '|' envia a saída de um comando direto para a entrada de outro; grep filtra linhas que contêm um texto específico.", "analogy": "Uma linha de montagem: o primeiro comando despeja os dados no tubo (|) e o grep separa só o que interessa."},
+    {"term": "systemd & systemctl", "category": "Linux & Terminal", "definition": "Gerenciador de serviços em segundo plano no Linux (como SSH, banco de dados, servidor web). Usado para iniciar, parar e checar status.", "analogy": "O painel de disjuntores que liga, desliga e monitora os serviços do servidor."},
+    {"term": "SSH (Porta 22)", "category": "Linux & Terminal", "definition": "Secure Shell — protocolo criptografado para controlar servidores e VMs Linux remotamente pelo terminal usando senha ou chaves públicas/privadas.", "analogy": "Um túnel blindado de controle remoto para administrar outro computador."},
+    {"term": "Bit SUID", "category": "Linux & Terminal", "definition": "Permissão especial no Linux que faz um programa rodar com os privilégios do dono (geralmente root). Muito auditado em segurança.", "analogy": "Um funcionário comum autorizado a usar temporariamente o crachá do diretor só para uma tarefa específica."},
     # Cibersegurança & Labs
     {"term": "Blue Team", "category": "Cibersegurança & Labs", "definition": "Equipe de defesa: monitoramento (SIEM), hardening, análise de logs/pacotes e resposta a incidentes.", "analogy": "Os arquitetos, câmeras e bombeiros digitais que protegem a empresa."},
     {"term": "Red Team", "category": "Cibersegurança & Labs", "definition": "Equipe de ataque ético autorizado que testa sistemas (pentest) para descobrir falhas antes de criminosos.", "analogy": "Especialistas contratados pelo próprio banco para testar se o cofre tem brechas."},
@@ -280,15 +335,27 @@ GLOSSARY: list[dict[str, str]] = [
 
 def _load_raw_progress() -> dict[str, Any]:
     if not PROGRESS_FILE.exists():
-        return {"completed": [], "study_days": []}
+        return {"completed": [], "study_days": [], "quiz_scores": {}}
     try:
         data = json.loads(PROGRESS_FILE.read_text(encoding="utf-8"))
+        scores = data.get("quiz_scores", {})
+        if not isinstance(scores, dict):
+            scores = {}
         return {
             "completed": list(dict.fromkeys(data.get("completed", []))),
             "study_days": list(dict.fromkeys(data.get("study_days", []))),
+            "quiz_scores": scores,
         }
     except Exception:
-        return {"completed": [], "study_days": []}
+        return {"completed": [], "study_days": [], "quiz_scores": {}}
+
+
+def find_step(step_id: str) -> tuple[str, dict[str, Any]] | None:
+    for mod in MODULES:
+        for s in mod["steps"]:
+            if s["id"] == step_id:
+                return mod["id"], s
+    return None
 
 
 def _save_raw_progress(data: dict[str, Any]) -> None:
@@ -297,11 +364,11 @@ def _save_raw_progress(data: dict[str, Any]) -> None:
 
 def _compute_rank(xp: int) -> dict[str, Any]:
     tiers = [
-        (0, 1, "Recruta Cyber", 300),
-        (300, 2, "Analista Jr.", 700),
-        (700, 3, "Guardião Blue/Red", 1300),
-        (1300, 4, "Especialista Purple", 2100),
-        (2100, 5, "Arquiteto AI-Cyber", 2750),
+        (0, 1, "Recruta Cyber", 400),
+        (400, 2, "Operador Linux & IA", 1000),
+        (1000, 3, "Analista Jr.", 1750),
+        (1750, 4, "Especialista Purple", 2600),
+        (2600, 5, "Arquiteto AI-Cyber", 3450),
     ]
     current = tiers[0]
     for t in tiers:
@@ -317,6 +384,7 @@ def _compute_rank(xp: int) -> dict[str, Any]:
 def get_curriculum_state() -> dict[str, Any]:
     raw = _load_raw_progress()
     completed_set = set(raw["completed"])
+    quiz_scores: dict[str, int] = raw.get("quiz_scores", {})
 
     total_steps = 0
     done_steps = 0
@@ -336,7 +404,7 @@ def get_curriculum_state() -> dict[str, Any]:
                 done_steps += 1
                 mod_done += 1
                 total_xp += s["xp"]
-            mod_steps.append({**s, "done": is_done})
+            mod_steps.append({**s, "done": is_done, "best_score": quiz_scores.get(s["id"])})
 
         mod_complete = mod_done == len(mod["steps"])
         badge_info = {**mod["badge"], "unlocked": mod_complete}
@@ -396,5 +464,31 @@ def toggle_step(step_id: str) -> dict[str, Any]:
 
     state = get_curriculum_state()
     state["last_action"] = action
+    state["step_id"] = step_id
+    return state
+
+
+def complete_step_with_quiz(step_id: str, score: int, total: int = 5, pass_score: int = 4) -> dict[str, Any]:
+    found = find_step(step_id)
+    if not found:
+        raise ValueError(f"Etapa desconhecida: {step_id}")
+
+    raw = _load_raw_progress()
+    prev_best = int(raw["quiz_scores"].get(step_id, 0) or 0)
+    raw["quiz_scores"][step_id] = max(prev_best, int(score))
+
+    passed = score >= pass_score and total >= 5
+    if passed:
+        if step_id not in raw["completed"]:
+            raw["completed"].append(step_id)
+        today = date.today().isoformat()
+        if today not in raw["study_days"]:
+            raw["study_days"].append(today)
+
+    _save_raw_progress(raw)
+    state = get_curriculum_state()
+    state["passed"] = passed
+    state["score"] = score
+    state["total"] = total
     state["step_id"] = step_id
     return state

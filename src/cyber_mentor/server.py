@@ -21,7 +21,14 @@ from cyber_mentor.config import (
     KNOWLEDGE_DIR,
     SUPPORTED_EXTENSIONS,
 )
-from cyber_mentor.curriculum import GLOSSARY, get_curriculum_state, toggle_step
+from cyber_mentor.curriculum import (
+    GLOSSARY,
+    complete_step_with_quiz,
+    find_step,
+    get_curriculum_state,
+    toggle_step,
+)
+from cyber_mentor.quiz import PASS_SCORE, generate_step_quiz
 from cyber_mentor.rag import CyberRAG, build_rag_prompt
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
@@ -99,6 +106,16 @@ class ChatRequest(BaseModel):
     top_k: int = DEFAULT_TOP_K
 
 
+class QuizGenerateRequest(BaseModel):
+    model: str = DEFAULT_MODEL
+    use_ai: bool = True
+
+
+class QuizCompleteRequest(BaseModel):
+    score: int
+    total: int = 5
+
+
 @app.get("/")
 def serve_index() -> FileResponse:
     return FileResponse(str(WEB_DIR / "index.html"))
@@ -138,6 +155,23 @@ def api_toggle_step(step_id: str) -> dict[str, Any]:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
+@app.post("/api/curriculum/{step_id}/quiz")
+def api_generate_quiz(step_id: str, req: QuizGenerateRequest) -> dict[str, Any]:
+    found = find_step(step_id)
+    if not found:
+        raise HTTPException(status_code=404, detail=f"Etapa desconhecida: {step_id}")
+    mod_id, step = found
+    return generate_step_quiz(mod_id, step, get_rag(), model=req.model, use_ai=req.use_ai)
+
+
+@app.post("/api/curriculum/{step_id}/complete")
+def api_complete_with_quiz(step_id: str, req: QuizCompleteRequest) -> dict[str, Any]:
+    try:
+        return complete_step_with_quiz(step_id, score=req.score, total=req.total, pass_score=PASS_SCORE)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
 @app.get("/api/glossary")
 def api_glossary() -> dict[str, Any]:
     categories = list(dict.fromkeys(item["category"] for item in GLOSSARY))
@@ -150,7 +184,12 @@ def api_knowledge() -> dict[str, Any]:
     docs = []
     for f in rag.list_source_files():
         rel = str(f.relative_to(KNOWLEDGE_DIR)).replace("\\", "/")
-        team = "blueteam" if rel.lower().startswith("blueteam/") else ("redteam" if rel.lower().startswith("redteam/") else "geral")
+        low = rel.lower()
+        team = (
+            "blueteam"
+            if low.startswith("blueteam/")
+            else ("redteam" if low.startswith("redteam/") else ("linux" if low.startswith("linux/") else "geral"))
+        )
         docs.append(
             {
                 "path": rel,
@@ -169,7 +208,7 @@ async def api_upload(
     category: str = Form("geral"),
 ) -> dict[str, Any]:
     dest_dir = KNOWLEDGE_DIR
-    if category in {"blueteam", "redteam"}:
+    if category in {"blueteam", "redteam", "linux"}:
         dest_dir = KNOWLEDGE_DIR / category
     dest_dir.mkdir(parents=True, exist_ok=True)
 
@@ -208,6 +247,8 @@ def api_chat_stream(req: ChatRequest) -> StreamingResponse:
         team_filter = "blueteam"
     elif "Red Team" in req.study_mode:
         team_filter = "redteam"
+    elif "Linux" in req.study_mode:
+        team_filter = "linux"
 
     retrieved = rag.search(req.message, top_k=req.top_k, team_filter=team_filter) if req.use_rag else []
     if req.use_rag and not retrieved and team_filter:
