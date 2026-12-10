@@ -22,8 +22,18 @@ from cyber_mentor.config import (
 @dataclass
 class RetrievedChunk:
     source: str
+    team: str
     text: str
     distance: float
+
+
+def _detect_team(rel_path: str) -> str:
+    lower = rel_path.lower()
+    if lower.startswith("blueteam/"):
+        return "blueteam"
+    if lower.startswith("redteam/"):
+        return "redteam"
+    return "geral"
 
 
 def _read_file_text(file_path: Path) -> str:
@@ -54,7 +64,6 @@ def chunk_text(text: str, chunk_size: int = CHUNK_SIZE, overlap: int = CHUNK_OVE
         else:
             if current:
                 chunks.append(current)
-            # Se um unico paragrafo for maior que chunk_size, fatia com overlap
             if len(para) > chunk_size:
                 step = max(1, chunk_size - overlap)
                 for start in range(0, len(para), step):
@@ -63,7 +72,6 @@ def chunk_text(text: str, chunk_size: int = CHUNK_SIZE, overlap: int = CHUNK_OVE
                         chunks.append(piece)
                 current = ""
             else:
-                # Carrega o final do chunk anterior como contexto (overlap)
                 tail = current[-overlap:].strip() if current and overlap > 0 else ""
                 current = f"{tail}\n\n{para}".strip() if tail else para
 
@@ -110,13 +118,21 @@ class CyberRAG:
         for file_path in files:
             text = _read_file_text(file_path)
             rel_name = str(file_path.relative_to(self.knowledge_dir)).replace("\\", "/")
+            team = _detect_team(rel_name)
             for idx, chunk in enumerate(chunk_text(text)):
                 ids.append(f"{rel_name}::chunk_{idx}")
                 documents.append(chunk)
-                metadatas.append({"source": rel_name})
+                metadatas.append({"source": rel_name, "team": team})
 
         if documents:
-            self.collection.add(ids=ids, documents=documents, metadatas=metadatas)
+            # Adiciona em lotes para manter memoria estavel com PDFs grandes
+            batch_size = 500
+            for i in range(0, len(documents), batch_size):
+                self.collection.add(
+                    ids=ids[i : i + batch_size],
+                    documents=documents[i : i + batch_size],
+                    metadatas=metadatas[i : i + batch_size],
+                )
 
         return len(files), len(documents)
 
@@ -126,14 +142,25 @@ class CyberRAG:
             return self.reindex()
         return len(self.list_source_files()), self.count_chunks()
 
-    def search(self, query: str, top_k: int = DEFAULT_TOP_K) -> list[RetrievedChunk]:
-        """Busca os trechos mais relevantes para a pergunta do usuario."""
+    def search(
+        self,
+        query: str,
+        top_k: int = DEFAULT_TOP_K,
+        team_filter: str | None = None,
+    ) -> list[RetrievedChunk]:
+        """Busca os trechos mais relevantes, opcionalmente filtrando por blueteam/redteam."""
         total = self.count_chunks()
         if total == 0 or not query.strip():
             return []
 
         k = min(top_k, total)
-        res = self.collection.query(query_texts=[query], n_results=k)
+        where_clause = {"team": team_filter} if team_filter in {"blueteam", "redteam"} else None
+
+        try:
+            res = self.collection.query(query_texts=[query], n_results=k, where=where_clause)
+        except Exception:
+            # Fallback sem filtro caso o indice antigo ainda nao tenha o campo 'team'
+            res = self.collection.query(query_texts=[query], n_results=k)
 
         docs = res.get("documents", [[]])[0]
         metas = res.get("metadatas", [[]])[0]
@@ -141,9 +168,12 @@ class CyberRAG:
 
         results: list[RetrievedChunk] = []
         for doc, meta, dist in zip(docs, metas, dists):
+            src = str(meta.get("source", "desconhecido"))
+            team = str(meta.get("team", _detect_team(src)))
             results.append(
                 RetrievedChunk(
-                    source=str(meta.get("source", "desconhecido")),
+                    source=src,
+                    team=team,
                     text=str(doc),
                     distance=float(dist),
                 )
@@ -151,19 +181,42 @@ class CyberRAG:
         return results
 
 
-def build_rag_prompt(user_question: str, chunks: list[RetrievedChunk]) -> str:
-    """Monta o prompt aumentado com trechos recuperados da base de conhecimento."""
-    if not chunks:
-        return user_question
+def build_rag_prompt(
+    user_question: str,
+    chunks: list[RetrievedChunk],
+    study_mode: str = "Purple Team (Geral)",
+    beginner_mode: bool = True,
+) -> str:
+    """Monta o prompt aumentado com foco de estudo, nivel didatico e trechos RAG."""
+    directives: list[str] = []
+    if "Blue Team" in study_mode:
+        directives.append(
+            "Foco de estudo: BLUE TEAM (defesa, monitoramento, logs, hardening, deteccao e resposta a incidentes)."
+        )
+    elif "Red Team" in study_mode:
+        directives.append(
+            "Foco de estudo: RED TEAM ETICO EM LAB ISOLADO (metodologia de testes, como vulnerabilidades funcionam conceitualmente, validacao segura e remediacao)."
+        )
+    elif "Quiz" in study_mode:
+        directives.append(
+            "Modo QUIZ INTERATIVO: explique brevemente se houver duvida e proponha 3 perguntas de multipla escolha baseadas no assunto/base para testar o aluno (aguardando a resposta antes de dar o gabarito)."
+        )
 
-    context_blocks = [
-        f"[Fonte: {c.source}]\n{c.text}" for c in chunks
-    ]
+    if beginner_mode:
+        directives.append(
+            "Modo INICIANTE ativo: explique qualquer sigla ou termo tecnico pela primeira vez em linguagem simples e use analogias praticas do dia a dia."
+        )
+
+    header = "\n".join(directives)
+    if not chunks:
+        return f"{header}\n\nPergunta do aluno: {user_question}".strip()
+
+    context_blocks = [f"[Fonte: {c.source} | Area: {c.team.upper()}]\n{c.text}" for c in chunks]
     context_str = "\n\n---\n\n".join(context_blocks)
     return (
-        "Use os trechos abaixo da base de estudos do aluno como referencia prioritaria "
-        "(citando o nome do arquivo da fonte quando aplicavel). Se a resposta nao estiver "
-        "completa nos trechos, complemente com seu conhecimento tecnico de Ciberseguranca.\n\n"
+        f"{header}\n\n"
+        "Use os trechos abaixo da base oficial de estudos do aluno como referencia prioritaria "
+        "(citando explicitamente o nome do arquivo da fonte). Se precisar, complemente com seu conhecimento tecnico.\n\n"
         f"=== BASE DE ESTUDOS (RAG) ===\n{context_str}\n=== FIM DA BASE ===\n\n"
         f"Pergunta do aluno: {user_question}"
-    )
+    ).strip()
