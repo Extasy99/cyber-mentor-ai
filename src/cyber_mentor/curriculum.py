@@ -3,13 +3,20 @@
 from __future__ import annotations
 
 import json
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
 from cyber_mentor.config import PROJECT_ROOT
 
 PROGRESS_FILE = PROJECT_ROOT / ".user_progress.json"
+DAILY_GOAL_TARGET = 20
+
+ADAPTIVE_TIERS: dict[int, dict[str, Any]] = {
+    1: {"tier": 1, "label": "Guiado", "desc": "Base guiada com foco em cenários visuais e reconhecimento."},
+    2: {"tier": 2, "label": "Operacional", "desc": "Ritmo operacional equilibrando comandos, lacunas e defesa."},
+    3: {"tier": 3, "label": "Desafio SOC/Pentest", "desc": "Alta exigência: prioriza construção ativa, resposta e diagnóstico."},
+}
 
 MODULES: list[dict[str, Any]] = [
     {
@@ -333,21 +340,129 @@ GLOSSARY: list[dict[str, str]] = [
 ]
 
 
+BUILTIN_SRS_DECK: list[dict[str, str]] = [
+    # Linux & Terminal
+    {"id": "srs_lin_1", "front": "chmod 600 ~/.ssh/id_ed25519", "back": "Permissão leitura+escrita apenas para o dono (6=rw-, 0=---, 0=---). Obrigatório para chaves SSH privadas.", "category": "Linux", "tag": "Permissões"},
+    {"id": "srs_lin_2", "front": "ss -tulnp", "back": "Lista portas TCP (-t) e UDP (-u) em escuta (-l), numéricas (-n) com o processo dono (-p).", "category": "Linux", "tag": "Redes Linux"},
+    {"id": "srs_lin_3", "front": "grep -i 'Failed password' /var/log/auth.log", "back": "Filtra tentativas falhas de autenticação SSH ignorando maiúsculas/minúsculas nos logs do sistema.", "category": "Linux", "tag": "Logs"},
+    {"id": "srs_lin_4", "front": "tail -f /var/log/syslog", "back": "Acompanha novas linhas de log em tempo real conforme os serviços gravam eventos.", "category": "Linux", "tag": "Logs"},
+    {"id": "srs_lin_5", "front": "Bit SUID (Set User ID)", "back": "Permissão especial que executa um binário com os privilégios do dono (geralmente root). Vetor clássico de escalada local.", "category": "Linux", "tag": "Hardening"},
+    {"id": "srs_lin_6", "front": "find / -perm -4000 2>/dev/null", "back": "Localiza binários com bit SUID no sistema descartando erros de permissão (stderr) em /dev/null.", "category": "Linux", "tag": "Auditoria"},
+    {"id": "srs_lin_7", "front": "Diretórios /etc vs /var/log vs /tmp", "back": "/etc guarda configurações; /var/log guarda registros de eventos; /tmp é pasta temporária gravável por todos.", "category": "Linux", "tag": "Hierarquia"},
+    {"id": "srs_lin_8", "front": "curl -I https://alvo", "back": "Faz requisição HTTP HEAD para inspecionar cabeçalhos de segurança (HSTS, CSP, Server) sem baixar o corpo.", "category": "Linux", "tag": "HTTP"},
+    # Redes & Portas
+    {"id": "srs_net_1", "front": "Portas 22, 53, 80 e 443", "back": "22 = SSH (acesso remoto seguro), 53 = DNS (nomes -> IP), 80 = HTTP (texto claro), 443 = HTTPS (TLS).", "category": "Redes", "tag": "Portas"},
+    {"id": "srs_net_2", "front": "Three-Way Handshake (TCP)", "back": "Sequência SYN -> SYN-ACK -> ACK que estabelece uma conexão TCP confiável antes da troca de dados.", "category": "Redes", "tag": "TCP/IP"},
+    {"id": "srs_net_3", "front": "Filtro Wireshark: tcp.flags.syn == 1 and tcp.flags.ack == 0", "back": "Isola pacotes iniciais SYN sem ACK, ideal para detectar varreduras de porta (SYN Scan) na rede.", "category": "Redes", "tag": "Wireshark"},
+    {"id": "srs_net_4", "front": "Filtro Wireshark: dns || tls.handshake.type == 1", "back": "Exibe consultas DNS e pacotes Client Hello TLS (SNI), revelando domínios acessados mesmo sob HTTPS.", "category": "Redes", "tag": "Wireshark"},
+    {"id": "srs_net_5", "front": "Segmentação de Rede (VLAN)", "back": "Separa zonas corporativas (usuários, servidores, IoT) para conter movimentação lateral em caso de invasão.", "category": "Redes", "tag": "Defesa"},
+    {"id": "srs_net_6", "front": "DNS Seguro (Quad9 9.9.9.9)", "back": "Resolvedor DNS que bloqueia automaticamente domínios conhecidos de phishing, malware e C2.", "category": "Redes", "tag": "Defesa"},
+    # Blue Team & SOC
+    {"id": "srs_blue_1", "front": "NIST CSF 2.0 — 6 Funções", "back": "Govern (central), Identify, Protect, Detect, Respond e Recover — padrão mundial de gestão de cibersegurança.", "category": "Blue Team", "tag": "NIST"},
+    {"id": "srs_blue_2", "front": "Ciclo NIST SP 800-61 (Resposta a Incidentes)", "back": "Preparação -> Detecção e Análise -> Contenção, Erradicação e Recuperação -> Atividade Pós-Incidente (Lições Aprendidas).", "category": "Blue Team", "tag": "IR"},
+    {"id": "srs_blue_3", "front": "SIEM (Security Information and Event Management)", "back": "Plataforma que centraliza logs (firewall, EDR, AD, nuvem) e correlaciona eventos para disparar alertas no SOC.", "category": "Blue Team", "tag": "SOC"},
+    {"id": "srs_blue_4", "front": "MITRE ATT&CK: Tática vs Técnica", "back": "Tática = objetivo do invasor (ex.: Persistence); Técnica = como ele executa (ex.: Scheduled Task) para guiar detecções.", "category": "Blue Team", "tag": "MITRE"},
+    {"id": "srs_blue_5", "front": "Zero Trust Architecture", "back": "Nunca confie implicitamente na rede interna: valide identidade, dispositivo e menor privilégio em toda requisição.", "category": "Blue Team", "tag": "Arquitetura"},
+    {"id": "srs_blue_6", "front": "Tríade CIA", "back": "Confidencialidade (sigilo), Integridade (não adulteração) e Disponibilidade (acesso contínuo aos sistemas).", "category": "Blue Team", "tag": "Fundamentos"},
+    {"id": "srs_blue_7", "front": "Regra de Backup 3-2-1 Imutável", "back": "3 cópias dos dados, em 2 mídias diferentes, sendo 1 offline/imutável para resistir a ataques de ransomware.", "category": "Blue Team", "tag": "Recuperação"},
+    {"id": "srs_blue_8", "front": "Playbook de Triagem de Phishing", "back": "Checar SPF/DKIM/DMARC, cabeçalhos Received, reputação de domínios/links em sandbox e bloquear remetente no gateway.", "category": "Blue Team", "tag": "SOC"},
+    # Web / OWASP / AppSec
+    {"id": "srs_web_1", "front": "SQL Injection (SQLi) — Correção", "back": "Usar consultas parametrizadas (Prepared Statements / ORM) para separar comandos SQL dos dados do usuário.", "category": "OWASP", "tag": "AppSec"},
+    {"id": "srs_web_2", "front": "Cross-Site Scripting (XSS) — Correção", "back": "Aplicar Output Encoding contextual (escapar HTML/JS) e configurar cabeçalho Content-Security-Policy (CSP).", "category": "OWASP", "tag": "AppSec"},
+    {"id": "srs_web_3", "front": "IDOR / Broken Access Control (OWASP #1)", "back": "Falha ao alterar IDs na URL/API acessando dados alheios. Correção: validar propriedade e autorização no backend sempre.", "category": "OWASP", "tag": "AppSec"},
+    {"id": "srs_web_4", "front": "CSRF (Cross-Site Request Forgery)", "back": "Site malicioso induz navegador autenticado a enviar ação indesejada. Correção: token anti-CSRF + cookie SameSite.", "category": "OWASP", "tag": "AppSec"},
+    {"id": "srs_web_5", "front": "Hash Seguro de Senhas", "back": "Usar Argon2id ou bcrypt com salt aleatório por usuário — nunca MD5, SHA-1 puro ou Base64.", "category": "OWASP", "tag": "Criptografia"},
+    {"id": "srs_web_6", "front": "Defesa em Profundidade (Defense in Depth)", "back": "Empilhar múltiplas camadas independentes (MFA, WAF, rede segmentada, EDR, SIEM, backup) para eliminar ponto único de falha.", "category": "OWASP", "tag": "Arquitetura"},
+    # Red Team & Labs
+    {"id": "srs_red_1", "front": "Rules of Engagement (Escopo Autorizado)", "back": "Documento formal assinado antes de qualquer pentest definindo alvos permitidos, janela de horário e limites legais.", "category": "Red Team", "tag": "Ética"},
+    {"id": "srs_red_2", "front": "Rede Host-Only vs NAT vs Bridged", "back": "Host-Only isola VMs no seu PC; NAT permite só saída; Bridged expõe na rede local (nunca usar em alvos vulneráveis).", "category": "Red Team", "tag": "Labs"},
+    {"id": "srs_red_3", "front": "docker run --rm -p 127.0.0.1:3000:3000", "back": "Sobe lab local (Juice Shop) preso estritamente em localhost (127.0.0.1) e remove o container ao encerrar (--rm).", "category": "Red Team", "tag": "Docker"},
+    {"id": "srs_red_4", "front": "Burp Suite Proxy", "back": "Proxy interceptador HTTP/HTTPS usado em laboratórios autorizados para inspecionar requisições, cookies e respostas.", "category": "Red Team", "tag": "Web Pentest"},
+    # DevSecOps & AI Security
+    {"id": "srs_ai_1", "front": "OWASP LLM01: Prompt Injection", "back": "Entrada maliciosa (direta ou via documento no RAG) tenta sobrescrever instruções de sistema do LLM.", "category": "AI Security", "tag": "OWASP LLM"},
+    {"id": "srs_ai_2", "front": "OWASP LLM06: Excessive Agency", "back": "Dar ferramentas de escrita/execução irrestritas a agentes de IA. Correção: menor privilégio e aprovação humana.", "category": "AI Security", "tag": "OWASP LLM"},
+    {"id": "srs_ai_3", "front": "Segredo Vazado no GitHub — Ação Imediata", "back": "Revogar e rotacionar a credencial imediatamente! Apagar em novo commit não remove o histórico do Git.", "category": "DevSecOps", "tag": "Git"},
+    {"id": "srs_ai_4", "front": "Embeddings na CPU (ONNX) + LLM na GPU (VRAM)", "back": "Mantém 100% da VRAM livre para o modelo local gerar tokens rápido enquanto o RAG busca trechos em ~15 ms na CPU.", "category": "AI Security", "tag": "RAG Local"},
+]
+
+
+def get_ordered_step_ids() -> list[str]:
+    return [s["id"] for m in MODULES for s in m["steps"]]
+
+
+def _default_progress() -> dict[str, Any]:
+    return {
+        "completed": [],
+        "study_days": [],
+        "quiz_scores": {},
+        "placement": None,
+        "free_mode": False,
+        "lessons_completed": [],
+        "daily_activities": {},
+        "recent_answers": [],
+        "adaptive_tier": 1,
+        "srs_state": {},
+        "mined_cards": [],
+        "srs_reviews": 0,
+        "bonus_xp": 0,
+    }
+
+
 def _load_raw_progress() -> dict[str, Any]:
+    base = _default_progress()
     if not PROGRESS_FILE.exists():
-        return {"completed": [], "study_days": [], "quiz_scores": {}}
+        return base
     try:
         data = json.loads(PROGRESS_FILE.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            return base
         scores = data.get("quiz_scores", {})
         if not isinstance(scores, dict):
             scores = {}
+        daily = data.get("daily_activities", {})
+        if not isinstance(daily, dict):
+            daily = {}
+        srs_state = data.get("srs_state", {})
+        if not isinstance(srs_state, dict):
+            srs_state = {}
+        mined = data.get("mined_cards", [])
+        if not isinstance(mined, list):
+            mined = []
+        recent = data.get("recent_answers", [])
+        if not isinstance(recent, list):
+            recent = []
+        placement = data.get("placement")
+        if placement is not None and not isinstance(placement, dict):
+            placement = None
         return {
             "completed": list(dict.fromkeys(data.get("completed", []))),
             "study_days": list(dict.fromkeys(data.get("study_days", []))),
             "quiz_scores": scores,
+            "placement": placement,
+            "free_mode": bool(data.get("free_mode", False)),
+            "lessons_completed": list(dict.fromkeys(data.get("lessons_completed", []))),
+            "daily_activities": daily,
+            "recent_answers": [bool(x) for x in recent[-40:]],
+            "adaptive_tier": max(1, min(3, int(data.get("adaptive_tier", 1) or 1))),
+            "srs_state": srs_state,
+            "mined_cards": mined,
+            "srs_reviews": max(0, int(data.get("srs_reviews", 0) or 0)),
+            "bonus_xp": max(0, int(data.get("bonus_xp", 0) or 0)),
         }
     except Exception:
-        return {"completed": [], "study_days": [], "quiz_scores": {}}
+        return base
+
+
+def load_progress() -> dict[str, Any]:
+    return _load_raw_progress()
+
+
+def _save_raw_progress(data: dict[str, Any]) -> None:
+    PROGRESS_FILE.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def save_progress(data: dict[str, Any]) -> None:
+    _save_raw_progress(data)
 
 
 def find_step(step_id: str) -> tuple[str, dict[str, Any]] | None:
@@ -358,8 +473,25 @@ def find_step(step_id: str) -> tuple[str, dict[str, Any]] | None:
     return None
 
 
-def _save_raw_progress(data: dict[str, Any]) -> None:
-    PROGRESS_FILE.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+def is_step_unlocked(step_id: str, raw: dict[str, Any] | None = None) -> bool:
+    data = raw if raw is not None else _load_raw_progress()
+    if data.get("free_mode"):
+        return True
+    ordered = get_ordered_step_ids()
+    if step_id not in ordered:
+        return False
+    idx = ordered.index(step_id)
+    if idx == 0:
+        return True
+    placement = data.get("placement") or {}
+    if placement.get("completed"):
+        unlocked_until = int(placement.get("unlocked_until_index", 0) or 0)
+        if idx <= unlocked_until:
+            return True
+    completed_set = set(data.get("completed", []))
+    if step_id in completed_set:
+        return True
+    return ordered[idx - 1] in completed_set
 
 
 def _compute_rank(xp: int) -> dict[str, Any]:
@@ -381,14 +513,69 @@ def _compute_rank(xp: int) -> dict[str, Any]:
     }
 
 
+def _compute_readiness_metrics(raw: dict[str, Any]) -> dict[str, Any]:
+    completed_set = set(raw.get("completed", []))
+    lessons_set = set(raw.get("lessons_completed", []))
+    recent = raw.get("recent_answers", [])
+    rolling_accuracy = round((sum(1 for x in recent if x) / len(recent)) * 100) if recent else 0
+
+    srs_state = raw.get("srs_state", {})
+    mastered_srs = sum(1 for st in srs_state.values() if int(st.get("reps", 0) or 0) >= 2)
+    concepts_mastered = len(completed_set) * 6 + len(lessons_set - completed_set) * 3 + mastered_srs
+
+    def track_pct(step_ids: list[str]) -> int:
+        if not step_ids:
+            return 0
+        pts = 0.0
+        for sid in step_ids:
+            if sid in completed_set:
+                pts += 1.0
+            elif sid in lessons_set:
+                pts += 0.5
+        return min(100, round((pts / len(step_ids)) * 100))
+
+    soc_pct = track_pct(["mlin_s1", "mlin_s2", "mlin_s3", "mlin_s4", "m4_s1", "m4_s2", "m4_s3"])
+    appsec_pct = track_pct(["m2_s1", "m2_s2", "m2_s3", "m3_s1", "m5_s1", "m6_s1"])
+    pentest_pct = track_pct(["mlin_s3", "mlin_s4", "m4_s1", "m5_s1", "m5_s2", "m5_s3"])
+    overall_pct = round((soc_pct + appsec_pct + pentest_pct) / 3)
+
+    return {
+        "concepts_mastered": concepts_mastered,
+        "mined_cards_count": len(raw.get("mined_cards", [])),
+        "srs_reviews": int(raw.get("srs_reviews", 0) or 0),
+        "rolling_accuracy": rolling_accuracy,
+        "readiness_pct": overall_pct,
+        "tracks": {
+            "soc": soc_pct,
+            "appsec": appsec_pct,
+            "pentest": pentest_pct,
+        },
+    }
+
+
+def _recompute_adaptive_tier(raw: dict[str, Any]) -> int:
+    recent = raw.get("recent_answers", [])
+    if len(recent) < 6:
+        return int(raw.get("adaptive_tier", 1) or 1)
+    acc = (sum(1 for x in recent if x) / len(recent)) * 100
+    if acc >= 85:
+        return 3
+    if acc >= 65:
+        return 2
+    return 1
+
+
 def get_curriculum_state() -> dict[str, Any]:
     raw = _load_raw_progress()
     completed_set = set(raw["completed"])
+    lessons_set = set(raw.get("lessons_completed", []))
     quiz_scores: dict[str, int] = raw.get("quiz_scores", {})
+    today = date.today().isoformat()
+    daily_done = int(raw.get("daily_activities", {}).get(today, 0) or 0)
 
     total_steps = 0
     done_steps = 0
-    total_xp = 0
+    total_xp = int(raw.get("bonus_xp", 0) or 0)
     max_xp = 0
     unlocked_badges: list[dict[str, Any]] = []
     enriched_modules: list[dict[str, Any]] = []
@@ -400,11 +587,20 @@ def get_curriculum_state() -> dict[str, Any]:
             total_steps += 1
             max_xp += s["xp"]
             is_done = s["id"] in completed_set
+            unlocked = is_step_unlocked(s["id"], raw)
             if is_done:
                 done_steps += 1
                 mod_done += 1
                 total_xp += s["xp"]
-            mod_steps.append({**s, "done": is_done, "best_score": quiz_scores.get(s["id"])})
+            mod_steps.append(
+                {
+                    **s,
+                    "done": is_done,
+                    "unlocked": unlocked,
+                    "lesson_done": s["id"] in lessons_set,
+                    "best_score": quiz_scores.get(s["id"]),
+                }
+            )
 
         mod_complete = mod_done == len(mod["steps"])
         badge_info = {**mod["badge"], "unlocked": mod_complete}
@@ -427,6 +623,12 @@ def get_curriculum_state() -> dict[str, Any]:
 
     rank = _compute_rank(total_xp)
     pct = round((done_steps / total_steps) * 100) if total_steps else 0
+    tier_num = int(raw.get("adaptive_tier", 1) or 1)
+    tier_info = ADAPTIVE_TIERS.get(tier_num, ADAPTIVE_TIERS[1])
+    readiness = _compute_readiness_metrics(raw)
+
+    # Count due SRS cards
+    srs_q = get_srs_queue(raw=raw)
 
     return {
         "xp": total_xp,
@@ -439,6 +641,241 @@ def get_curriculum_state() -> dict[str, Any]:
         "badges": unlocked_badges,
         "unlocked_badge_count": sum(1 for b in unlocked_badges if b["unlocked"]),
         "modules": enriched_modules,
+        "placement": raw.get("placement"),
+        "placement_completed": bool((raw.get("placement") or {}).get("completed")),
+        "free_mode": bool(raw.get("free_mode", False)),
+        "daily_goal": {
+            "done": daily_done,
+            "target": DAILY_GOAL_TARGET,
+            "pct": min(100, round((daily_done / DAILY_GOAL_TARGET) * 100)),
+        },
+        "adaptive_tier": tier_info,
+        "readiness": readiness,
+        "srs_due_count": srs_q["due_count"],
+    }
+
+
+def set_free_mode(enabled: bool) -> dict[str, Any]:
+    raw = _load_raw_progress()
+    raw["free_mode"] = bool(enabled)
+    _save_raw_progress(raw)
+    return get_curriculum_state()
+
+
+def record_activity_answer(step_id: str, correct: bool = True) -> dict[str, Any]:
+    if not find_step(step_id):
+        raise ValueError(f"Etapa desconhecida: {step_id}")
+    raw = _load_raw_progress()
+    if not is_step_unlocked(step_id, raw):
+        raise PermissionError("Etapa bloqueada! Passe no Quiz (4/5) da etapa anterior para desbloquear.")
+
+    today = date.today().isoformat()
+    if today not in raw["study_days"]:
+        raw["study_days"].append(today)
+
+    raw["daily_activities"][today] = int(raw["daily_activities"].get(today, 0) or 0) + 1
+    raw["recent_answers"].append(bool(correct))
+    raw["recent_answers"] = raw["recent_answers"][-40:]
+    raw["adaptive_tier"] = _recompute_adaptive_tier(raw)
+    if correct:
+        raw["bonus_xp"] = int(raw.get("bonus_xp", 0) or 0) + 5
+
+    _save_raw_progress(raw)
+    return get_curriculum_state()
+
+
+def record_lesson_completion(step_id: str, accuracy_pct: int = 100) -> dict[str, Any]:
+    if not find_step(step_id):
+        raise ValueError(f"Etapa desconhecida: {step_id}")
+    raw = _load_raw_progress()
+    if not is_step_unlocked(step_id, raw):
+        raise PermissionError("Etapa bloqueada! Passe no Quiz (4/5) da etapa anterior para desbloquear.")
+
+    first_time = step_id not in raw["lessons_completed"]
+    if first_time:
+        raw["lessons_completed"].append(step_id)
+    awarded_xp = 50 if first_time else 15
+    raw["bonus_xp"] = int(raw.get("bonus_xp", 0) or 0) + awarded_xp
+
+    today = date.today().isoformat()
+    if today not in raw["study_days"]:
+        raw["study_days"].append(today)
+
+    _save_raw_progress(raw)
+    state = get_curriculum_state()
+    state["awarded_xp"] = awarded_xp
+    state["accuracy_pct"] = max(0, min(100, int(accuracy_pct)))
+    return state
+
+
+def _all_srs_cards(raw: dict[str, Any]) -> list[dict[str, Any]]:
+    cards: list[dict[str, Any]] = []
+    for c in BUILTIN_SRS_DECK:
+        cards.append({**c, "mined": False})
+    for mc in raw.get("mined_cards", []):
+        if isinstance(mc, dict) and mc.get("id") and mc.get("front"):
+            cards.append({**mc, "mined": True})
+    return cards
+
+
+def get_srs_queue(raw: dict[str, Any] | None = None) -> dict[str, Any]:
+    data = raw if raw is not None else _load_raw_progress()
+    today_str = date.today().isoformat()
+    srs_state = data.get("srs_state", {})
+    all_cards = _all_srs_cards(data)
+
+    due_cards: list[dict[str, Any]] = []
+    upcoming_cards: list[dict[str, Any]] = []
+    mastered_count = 0
+
+    for card in all_cards:
+        st = srs_state.get(card["id"], {})
+        due = str(st.get("due") or today_str)
+        reps = int(st.get("reps", 0) or 0)
+        interval = int(st.get("interval", 0) or 0)
+        ease = float(st.get("ease", 2.5) or 2.5)
+        if reps >= 2:
+            mastered_count += 1
+        enriched = {
+            **card,
+            "due": due,
+            "reps": reps,
+            "interval": interval,
+            "ease": round(ease, 2),
+            "is_due": due <= today_str,
+        }
+        if due <= today_str:
+            due_cards.append(enriched)
+        else:
+            upcoming_cards.append(enriched)
+
+    # Prioritize mined cards and cards with fewer reps
+    due_cards.sort(key=lambda c: (0 if c.get("mined") else 1, c["reps"], c["due"]))
+    upcoming_cards.sort(key=lambda c: c["due"])
+
+    return {
+        "total_cards": len(all_cards),
+        "builtin_count": len(BUILTIN_SRS_DECK),
+        "mined_count": len(data.get("mined_cards", [])),
+        "due_count": len(due_cards),
+        "mastered_count": mastered_count,
+        "total_reviews": int(data.get("srs_reviews", 0) or 0),
+        "queue": due_cards,
+        "upcoming": upcoming_cards[:12],
+    }
+
+
+def review_srs_card(card_id: str, rating: str) -> dict[str, Any]:
+    clean_rating = rating.lower().strip()
+    if clean_rating not in {"again", "hard", "good", "easy"}:
+        raise ValueError("rating invalido (use again, hard, good ou easy).")
+
+    raw = _load_raw_progress()
+    all_ids = {c["id"] for c in _all_srs_cards(raw)}
+    if card_id not in all_ids:
+        raise ValueError(f"Card SRS desconhecido: {card_id}")
+
+    st = raw["srs_state"].get(card_id, {"interval": 0, "ease": 2.5, "reps": 0})
+    interval = int(st.get("interval", 0) or 0)
+    ease = float(st.get("ease", 2.5) or 2.5)
+    reps = int(st.get("reps", 0) or 0)
+
+    # Algoritmo SM-2
+    if clean_rating == "again":
+        reps = 0
+        interval = 0
+        ease = max(1.3, ease - 0.2)
+    elif clean_rating == "hard":
+        reps = max(1, reps)
+        interval = 1 if interval == 0 else max(1, round(interval * 1.2))
+        ease = max(1.3, ease - 0.15)
+    elif clean_rating == "good":
+        reps += 1
+        if reps == 1:
+            interval = 1
+        elif reps == 2:
+            interval = 6
+        else:
+            interval = max(1, round(interval * ease))
+    elif clean_rating == "easy":
+        reps += 1
+        if reps == 1:
+            interval = 4
+        else:
+            interval = max(2, round(interval * ease * 1.3))
+        ease = min(3.0, ease + 0.15)
+
+    next_due = (date.today() + timedelta(days=interval)).isoformat()
+    raw["srs_state"][card_id] = {
+        "interval": interval,
+        "ease": round(ease, 2),
+        "reps": reps,
+        "due": next_due,
+        "last_rating": clean_rating,
+    }
+    raw["srs_reviews"] = int(raw.get("srs_reviews", 0) or 0) + 1
+    raw["bonus_xp"] = int(raw.get("bonus_xp", 0) or 0) + 5
+
+    today = date.today().isoformat()
+    if today not in raw["study_days"]:
+        raw["study_days"].append(today)
+    raw["daily_activities"][today] = int(raw["daily_activities"].get(today, 0) or 0) + 1
+
+    _save_raw_progress(raw)
+    return {
+        "card_id": card_id,
+        "rating": clean_rating,
+        "next_due": next_due,
+        "interval": interval,
+        "ease": round(ease, 2),
+        "reps": reps,
+        "awarded_xp": 5,
+        "srs": get_srs_queue(raw=raw),
+        "curriculum": get_curriculum_state(),
+    }
+
+
+def mine_concept_to_srs(
+    front: str,
+    back: str,
+    category: str = "Mineração",
+    tag: str = "Conceito",
+) -> dict[str, Any]:
+    clean_front = (front or "").strip()[:160]
+    clean_back = (back or "").strip()[:420]
+    if not clean_front:
+        raise ValueError("Conceito/termo obrigatório para minerar no SRS.")
+    if not clean_back:
+        clean_back = "Revise este conceito técnico de cibersegurança no contexto prático."
+
+    raw = _load_raw_progress()
+    for existing in raw.get("mined_cards", []):
+        if str(existing.get("front", "")).strip().lower() == clean_front.lower():
+            return {
+                "created": False,
+                "card": existing,
+                "srs": get_srs_queue(raw=raw),
+                "curriculum": get_curriculum_state(),
+            }
+
+    card_id = f"mined_{len(raw.get('mined_cards', [])) + 1}_{abs(hash(clean_front)) % 100000}"
+    new_card = {
+        "id": card_id,
+        "front": clean_front,
+        "back": clean_back,
+        "category": (category or "Mineração").strip()[:40],
+        "tag": (tag or "Conceito").strip()[:40],
+        "created_at": date.today().isoformat(),
+    }
+    raw["mined_cards"].append(new_card)
+    raw["bonus_xp"] = int(raw.get("bonus_xp", 0) or 0) + 10
+    _save_raw_progress(raw)
+    return {
+        "created": True,
+        "card": new_card,
+        "awarded_xp": 10,
+        "srs": get_srs_queue(raw=raw),
+        "curriculum": get_curriculum_state(),
     }
 
 

@@ -1,9 +1,14 @@
-/* CyberMentor AI — Linear Studio Frontend Controller */
+/* CyberMentor AI — Linear Studio + Duolingo-Style Cybersecurity Frontend Controller */
+
+const PLACEMENT_DRAFT_KEY = "cyber_placement_draft_v1";
+const LANG_MODE_KEY = "cyber_lang_mode_v1";
 
 const state = {
   view: "track",
   filter: "all",
   glossaryCat: "Todos",
+  langMode: localStorage.getItem(LANG_MODE_KEY) || "flip", // "flip" | "both" | "pt"
+  flippedItems: {},
   curriculum: null,
   glossary: null,
   messages: [],
@@ -15,11 +20,41 @@ const state = {
     graded: false,
     loading: false,
   },
+  stage: {
+    step: null,
+    mode: "mixed",
+    data: null,
+    idx: 0,
+    correctCount: 0,
+    sessionXp: 0,
+    answered: false,
+    wasCorrect: false,
+    builderPicked: [],
+    matchLeftSel: null,
+    matchPairsDone: {},
+    finished: false,
+  },
+  placement: {
+    data: null,
+    idx: 0,
+    answers: {},
+    retaking: false,
+    submitting: false,
+    matchLeftSel: null,
+  },
+  srs: {
+    data: null,
+    revealed: false,
+  },
+  popover: {
+    term: "",
+    explanation: "",
+  },
 };
 
 // ================= UTILITIES =================
 function escapeHtml(str) {
-  return String(str)
+  return String(str ?? "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
@@ -27,10 +62,21 @@ function escapeHtml(str) {
     .replace(/'/g, "&#39;");
 }
 
+function renderClickableTerms(text, contextStr = "") {
+  const safeCtx = escapeHtml(contextStr || text || "");
+  return String(text || "")
+    .split(/(\s+)/)
+    .map((part) => {
+      if (/^\s+$/.test(part)) return part;
+      const clean = part.replace(/^[^A-Za-z0-9./_-]+|[^A-Za-z0-9./_-]+$/g, "");
+      if (clean.length < 2) return escapeHtml(part);
+      return `<span class="click-term" data-term="${escapeHtml(clean)}" data-ctx="${safeCtx}">${escapeHtml(part)}</span>`;
+    })
+    .join("");
+}
+
 function renderMarkdown(raw) {
   let text = escapeHtml(raw || "");
-
-  // Extract fenced code blocks first so inner markdown isn't touched
   const codeBlocks = [];
   text = text.replace(/```([\w-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
     const idx = codeBlocks.length;
@@ -39,18 +85,13 @@ function renderMarkdown(raw) {
     );
     return `@@CODEBLOCK_${idx}@@`;
   });
-
-  // Inline code
   text = text.replace(/`([^`\n]+)`/g, "<code>$1</code>");
-  // Bold & italic
   text = text.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
   text = text.replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
-  // Headings
   text = text.replace(/^### (.+)$/gm, "<h3>$1</h3>");
   text = text.replace(/^## (.+)$/gm, "<h2>$1</h2>");
   text = text.replace(/^# (.+)$/gm, "<h1>$1</h1>");
 
-  // Lists & paragraphs
   const lines = text.split("\n");
   let html = "";
   let inUl = false;
@@ -63,10 +104,7 @@ function renderMarkdown(raw) {
 
   for (const line of lines) {
     const trimmed = line.trim();
-    if (!trimmed) {
-      closeLists();
-      continue;
-    }
+    if (!trimmed) { closeLists(); continue; }
     if (trimmed.startsWith("@@CODEBLOCK_") || trimmed.startsWith("<h")) {
       closeLists();
       html += trimmed;
@@ -88,7 +126,6 @@ function renderMarkdown(raw) {
     }
   }
   closeLists();
-
   codeBlocks.forEach((blk, idx) => {
     html = html.replace(`@@CODEBLOCK_${idx}@@`, blk);
   });
@@ -117,14 +154,52 @@ function showToast(msg) {
   setTimeout(() => el.remove(), 3400);
 }
 
-// ================= NAVIGATION =================
+function getSelectedModel() {
+  const sel = document.getElementById("model-select");
+  return sel && sel.value ? sel.value : "cyber-tutor";
+}
+
+// ================= NAVIGATION & STRICT PLACEMENT GATE =================
+function isPlacementLocked() {
+  return state.curriculum && !state.curriculum.placement_completed;
+}
+
+function updateNavGate() {
+  const locked = isPlacementLocked();
+  document.querySelectorAll(".nav-item").forEach((btn) => {
+    const v = btn.dataset.view;
+    const lockThis = locked && v !== "placement";
+    btn.classList.toggle("locked", lockThis);
+    btn.disabled = lockThis;
+  });
+  const badge = document.getElementById("nav-placement-badge");
+  if (state.curriculum?.placement_completed) {
+    badge.textContent = state.curriculum.placement?.placed_level || "Concluído";
+  } else {
+    badge.textContent = "Obrigatório";
+  }
+  const banner = document.getElementById("placement-gate-banner");
+  if (banner) banner.classList.toggle("hidden", !locked);
+}
+
 window.switchView = function (viewName) {
+  if (isPlacementLocked() && viewName !== "placement") {
+    showToast("🔒 Conclua o Nivelamento Diagnóstico primeiro para liberar a plataforma.");
+    viewName = "placement";
+  }
+  hideTermPopover();
   state.view = viewName;
   document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
-  document.getElementById(`view-${viewName}`).classList.add("active");
+  const targetEl = document.getElementById(`view-${viewName}`);
+  if (targetEl) targetEl.classList.add("active");
+
   document.querySelectorAll(".nav-item").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.view === viewName);
+    const activeMatch = btn.dataset.view === viewName || (viewName === "stage" && btn.dataset.view === "track");
+    btn.classList.toggle("active", activeMatch);
   });
+
+  if (viewName === "placement") loadPlacement();
+  if (viewName === "srs") loadSrsQueue();
   if (viewName === "knowledge") loadKnowledge();
   if (viewName === "glossary" && !state.glossary) loadGlossary();
 };
@@ -132,6 +207,95 @@ window.switchView = function (viewName) {
 document.querySelectorAll(".nav-item").forEach((btn) => {
   btn.addEventListener("click", () => switchView(btn.dataset.view));
 });
+
+// ================= CLICK-A-TERM POPOVER & 1-CLICK MINING =================
+function hideTermPopover() {
+  document.getElementById("term-popover")?.classList.add("hidden");
+}
+
+async function openTermPopover(targetEl, term, contextStr) {
+  const pop = document.getElementById("term-popover");
+  const rect = targetEl.getBoundingClientRect();
+  const top = Math.min(window.innerHeight - 230, Math.max(12, rect.bottom + 8));
+  const left = Math.min(window.innerWidth - 385, Math.max(12, rect.left));
+  pop.style.top = `${top}px`;
+  pop.style.left = `${left}px`;
+  pop.classList.remove("hidden");
+
+  document.getElementById("tp-title").textContent = term;
+  document.getElementById("tp-body").textContent = "Consultando glossário técnico e cyber-tutor...";
+  document.getElementById("tp-example").textContent = "";
+  document.getElementById("tp-source").textContent = "";
+  state.popover = { term, explanation: "" };
+
+  try {
+    const res = await fetch("/api/term/lookup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ term, context: contextStr, model: getSelectedModel() }),
+    });
+    const data = await res.json();
+    document.getElementById("tp-title").textContent = data.term || term;
+    document.getElementById("tp-body").textContent = data.explanation_pt || "";
+    document.getElementById("tp-example").textContent = data.example || "";
+    const srcMap = {
+      local_dict: "⚡ Dicionário Cyber",
+      glossary: "📚 Glossário Local",
+      ai: data.cached ? "💾 Cache IA" : "🤖 cyber-tutor",
+      fallback: "📌 Contexto local",
+    };
+    document.getElementById("tp-source").textContent = srcMap[data.source] || "";
+    state.popover = {
+      term: data.term || term,
+      explanation: `${data.explanation_pt || ""}${data.example ? " | Ex.: " + data.example : ""}`.trim(),
+    };
+  } catch (err) {
+    document.getElementById("tp-body").textContent = `Erro ao consultar termo: ${err.message}`;
+  }
+}
+
+document.addEventListener("click", (e) => {
+  const termEl = e.target.closest(".click-term");
+  if (termEl) {
+    e.stopPropagation();
+    openTermPopover(termEl, termEl.dataset.term, termEl.dataset.ctx || "");
+    return;
+  }
+  const pop = document.getElementById("term-popover");
+  if (pop && !pop.classList.contains("hidden") && !pop.contains(e.target)) {
+    hideTermPopover();
+  }
+});
+
+document.getElementById("tp-close").addEventListener("click", hideTermPopover);
+document.getElementById("tp-mine-btn").addEventListener("click", async () => {
+  if (!state.popover.term) return;
+  await mineConceptToSrs(state.popover.term, state.popover.explanation, "Click-a-Term", "Termo");
+  hideTermPopover();
+});
+
+async function mineConceptToSrs(front, back, category = "Mineração", tag = "Conceito") {
+  try {
+    const res = await fetch("/api/srs/mine", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ front, back, category, tag }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Falha ao minerar conceito");
+    if (data.curriculum) {
+      state.curriculum = data.curriculum;
+      renderCurriculum();
+    }
+    if (data.srs) {
+      state.srs.data = data.srs;
+      if (state.view === "srs") renderSrs();
+    }
+    showToast(data.created ? `⛏️ Salvo no SRS SM-2! (+10 XP): ${front}` : `ℹ️ Já está no seu baralho SRS: ${front}`);
+  } catch (err) {
+    showToast(`⚠️ ${err.message}`);
+  }
+}
 
 // ================= STATUS & GPU TELEMETRY =================
 async function refreshStatus(populateModels = false) {
@@ -143,7 +307,6 @@ async function refreshStatus(populateModels = false) {
     const lbl = document.getElementById("ollama-label");
     dot.className = "status-dot " + (data.ollama_online ? "online" : "offline");
     lbl.textContent = data.ollama_online ? "Ollama Online • Local" : "Ollama Offline";
-
     document.getElementById("nav-kb-badge").textContent = data.rag_files;
 
     if (data.gpu) {
@@ -173,10 +336,14 @@ async function refreshStatus(populateModels = false) {
 }
 
 // ================= CURRICULUM (GAMIFIED TRACK) =================
-async function loadCurriculum() {
+async function loadCurriculum(isBoot = false) {
   const res = await fetch("/api/curriculum");
   state.curriculum = await res.json();
   renderCurriculum();
+  updateNavGate();
+  if (isBoot && !state.curriculum.placement_completed) {
+    switchView("placement");
+  }
 }
 
 function renderCurriculum() {
@@ -190,14 +357,40 @@ function renderCurriculum() {
   document.getElementById("sb-xp").textContent = `${c.xp} XP`;
   document.getElementById("sb-pct").textContent = `${c.pct}% concluído`;
   document.getElementById("nav-track-badge").textContent = `${c.pct}%`;
+  document.getElementById("nav-srs-badge").textContent = c.srs_due_count ?? 0;
+
+  const dg = c.daily_goal || { done: 0, target: 20, pct: 0 };
+  const tier = c.adaptive_tier || { tier: 1, label: "Guiado" };
+  document.getElementById("sb-daily").textContent = `Meta: ${dg.done}/${dg.target} hoje`;
+  document.getElementById("sb-tier").textContent = `${tier.tier}: ${tier.label}`;
+
+  // Free mode checkbox
+  const freeToggle = document.getElementById("free-mode-toggle");
+  if (freeToggle) freeToggle.checked = !!c.free_mode;
 
   // KPI cards
   document.getElementById("kpi-xp").textContent = `${c.xp} XP`;
-  document.getElementById("kpi-xp-sub").textContent = `de ${c.max_xp} XP totais • Próx. nível: ${c.rank.next_xp} XP`;
+  document.getElementById("kpi-xp-sub").textContent = `de ${c.max_xp} XP da trilha • Próx. nível: ${c.rank.next_xp} XP`;
+  document.getElementById("kpi-daily").textContent = `${dg.done} / ${dg.target}`;
+  document.getElementById("kpi-daily-sub").textContent = dg.done >= dg.target ? "🎉 Meta diária batida!" : `${dg.pct}% da meta diária de atividades`;
+  document.getElementById("kpi-tier").textContent = `${tier.tier}: ${tier.label}`;
+  const rd = c.readiness || { concepts_mastered: 0, mined_cards_count: 0, srs_reviews: 0, rolling_accuracy: 0, tracks: { soc: 0, appsec: 0, pentest: 0 } };
+  document.getElementById("kpi-tier-sub").textContent = `Acurácia móvel: ${rd.rolling_accuracy}%`;
   document.getElementById("kpi-pct").textContent = `${c.pct}%`;
-  document.getElementById("kpi-steps-sub").textContent = `${c.done_steps} / ${c.total_steps} etapas concluídas`;
-  document.getElementById("kpi-badges").textContent = `${c.unlocked_badge_count} / ${c.badges.length}`;
-  document.getElementById("kpi-days").textContent = `${c.study_days} ${c.study_days === 1 ? "dia" : "dias"}`;
+  document.getElementById("kpi-steps-sub").textContent = `${c.done_steps}/${c.total_steps} etapas • ${c.study_days} ${c.study_days === 1 ? "dia" : "dias"}`;
+  document.getElementById("kpi-badges").textContent = `${c.unlocked_badge_count} / ${c.badges.length} desbloqueadas`;
+
+  // Readiness Banner
+  document.getElementById("rd-concepts").textContent = `${rd.concepts_mastered} conceitos dominados`;
+  document.getElementById("rd-mined").textContent = `⛏️ ${rd.mined_cards_count} minerados`;
+  document.getElementById("rd-srs").textContent = `🧠 ${rd.srs_reviews} revisões SRS`;
+  const tracks = rd.tracks || { soc: 0, appsec: 0, pentest: 0 };
+  document.getElementById("rd-soc-pct").textContent = `${tracks.soc}%`;
+  document.getElementById("rd-soc-bar").style.width = `${tracks.soc}%`;
+  document.getElementById("rd-appsec-pct").textContent = `${tracks.appsec}%`;
+  document.getElementById("rd-appsec-bar").style.width = `${tracks.appsec}%`;
+  document.getElementById("rd-pentest-pct").textContent = `${tracks.pentest}%`;
+  document.getElementById("rd-pentest-bar").style.width = `${tracks.pentest}%`;
 
   // Badges
   const badgesGrid = document.getElementById("badges-grid");
@@ -256,46 +449,85 @@ function renderCurriculum() {
 
     const listEl = card.querySelector(".steps-list");
     filteredSteps.forEach((s) => {
+      const unlocked = s.unlocked !== false;
       const row = document.createElement("div");
-      row.className = `step-row ${s.done ? "done" : ""}`;
-      const scoreBadge =
-        s.best_score != null
-          ? `<span class="tag tag-green">✓ Quiz ${s.best_score}/5</span>`
-          : "";
+      row.className = `step-row ${s.done ? "done" : ""} ${unlocked ? "clickable" : "locked"}`;
+      const scoreBadge = s.best_score != null ? `<span class="tag tag-green">✓ Quiz ${s.best_score}/5</span>` : "";
+      const lessonBadge = s.lesson_done ? `<span class="tag tag-blue">🎯 Lição Feita</span>` : "";
+      const lockBadge = !unlocked ? `<span class="tag tag-neutral">🔒 Passe no Quiz anterior</span>` : "";
+
       row.innerHTML = `
         <div class="step-main">
-          <button class="step-check ${s.done ? "checked" : ""}" title="${s.done ? "Desmarcar etapa" : "Fazer Quiz de validação para concluir"}">${s.done ? "✓" : ""}</button>
+          <button class="step-check ${s.done ? "checked" : ""}" title="${s.done ? "Desmarcar etapa" : unlocked ? "Abrir Lição Interativa" : "Etapa bloqueada"}">${s.done ? "✓" : unlocked ? "▶" : "🔒"}</button>
           <div style="min-width:0;flex:1">
             <div class="step-title">${escapeHtml(s.title)}</div>
             <div class="step-summary">${escapeHtml(s.summary)}</div>
             <div class="step-meta">
               <span class="pill pill-accent">+${s.xp} XP</span>
+              ${lessonBadge}
               ${scoreBadge}
+              ${lockBadge}
               <span class="cmd-chip" title="Clique para copiar comando">${escapeHtml(s.command)}</span>
             </div>
           </div>
         </div>
         <div class="step-actions">
-          <button class="btn btn-ghost btn-sm study-btn">Estudar no Chat →</button>
-          <button class="btn btn-sm ${s.done ? "btn-done" : "btn-primary"} quiz-btn">
-            ${s.done ? "✓ Refazer Quiz" : `Quiz (+${s.xp} XP)`}
+          <button class="btn btn-primary btn-sm open-stage-btn" ${unlocked ? "" : "disabled"}>
+            ${unlocked ? "🎯 Praticar (20)" : "🔒 Bloqueada"}
+          </button>
+          <button class="btn btn-ghost btn-sm study-btn" ${unlocked ? "" : "disabled"}>💬 Chat</button>
+          <button class="btn btn-sm ${s.done ? "btn-done" : "btn-ghost"} quiz-btn" ${unlocked ? "" : "disabled"}>
+            ${s.done ? "✓ Quiz" : "Quiz (4/5)"}
           </button>
         </div>
       `;
 
-      row.querySelector(".cmd-chip").addEventListener("click", () => copyCommand(s.command));
-      row.querySelector(".step-check").addEventListener("click", () => {
-        if (s.done) handleUncheckStep(s);
-        else openQuizModal(s, true);
+      row.querySelector(".cmd-chip").addEventListener("click", (e) => {
+        e.stopPropagation();
+        copyCommand(s.command);
       });
-      row.querySelector(".quiz-btn").addEventListener("click", () => openQuizModal(s, true));
-      row.querySelector(".study-btn").addEventListener("click", () => launchLessonInChat(s));
+      row.querySelector(".step-check").addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!unlocked) {
+          showToast("🔒 Passe no Quiz (4/5) da etapa anterior ou ative o Modo Livre.");
+          return;
+        }
+        if (s.done) handleUncheckStep(s);
+        else openStageView(s);
+      });
+      row.querySelector(".open-stage-btn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (unlocked) openStageView(s);
+      });
+      row.querySelector(".quiz-btn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (unlocked) openQuizModal(s, true);
+      });
+      row.querySelector(".study-btn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (unlocked) launchLessonInChat(s);
+      });
+      row.addEventListener("click", () => {
+        if (unlocked) openStageView(s);
+        else showToast("🔒 Conclua o Quiz (4/5) da etapa anterior para desbloquear.");
+      });
       listEl.appendChild(row);
     });
 
     container.appendChild(card);
   });
 }
+
+document.getElementById("free-mode-toggle").addEventListener("change", async (e) => {
+  const res = await fetch("/api/curriculum/free-mode", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ enabled: e.target.checked }),
+  });
+  state.curriculum = await res.json();
+  renderCurriculum();
+  showToast(e.target.checked ? "🔓 Modo Livre ativado: todas as etapas abertas!" : "🔒 Modo Sequencial Duolingo reativado.");
+});
 
 async function handleUncheckStep(step) {
   const res = await fetch(`/api/curriculum/${step.id}/toggle`, { method: "POST" });
@@ -304,13 +536,820 @@ async function handleUncheckStep(step) {
   showToast(`Etapa reaberta: ${step.title}`);
 }
 
+// ================= DEDICATED INTERACTIVE STAGE VIEW (20 QUESTIONS) =================
+async function openStageView(step, mode = "mixed") {
+  state.stage = {
+    step,
+    mode,
+    data: null,
+    idx: 0,
+    correctCount: 0,
+    sessionXp: 0,
+    answered: false,
+    wasCorrect: false,
+    builderPicked: [],
+    matchLeftSel: null,
+    matchPairsDone: {},
+    finished: false,
+  };
+  switchView("stage");
+
+  document.querySelectorAll("#stage-mode-tabs .filter-chip").forEach((b) => {
+    b.classList.toggle("active", b.dataset.mode === mode);
+  });
+
+  document.getElementById("stage-title").textContent = step.title;
+  document.getElementById("stage-arena").innerHTML = `<div class="quiz-loading"><div class="quiz-spinner"></div><div>Montando atividades interativas da etapa...</div></div>`;
+
+  try {
+    const res = await fetch(`/api/stage/${step.id}?mode=${encodeURIComponent(mode)}`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Falha ao carregar lição");
+    state.stage.data = data;
+
+    document.getElementById("stage-eyebrow").textContent = `Lição Interativa • ${data.total_exercises} Questões • Nível Adaptativo ${data.adaptive_tier}`;
+    document.getElementById("stage-concept").textContent = data.concept_pt || "";
+    document.getElementById("stage-pattern").textContent = data.pattern || step.command;
+
+    renderStageStudyCards(data.study_cards || []);
+    renderStageExercise();
+  } catch (err) {
+    document.getElementById("stage-arena").innerHTML = `<div class="quiz-banner fail">⚠️ ${escapeHtml(err.message)}</div>`;
+  }
+}
+
+document.querySelectorAll("#stage-mode-tabs .filter-chip").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    if (state.stage.step) openStageView(state.stage.step, btn.dataset.mode);
+  });
+});
+
+document.getElementById("stage-chat-btn").addEventListener("click", () => {
+  if (state.stage.step) launchLessonInChat(state.stage.step);
+});
+
+document.getElementById("stage-quiz-btn").addEventListener("click", () => {
+  if (state.stage.step) openQuizModal(state.stage.step, true);
+});
+
+function renderStageStudyCards(cards) {
+  const grid = document.getElementById("stage-study-cards");
+  grid.innerHTML = cards
+    .map((c, i) => {
+      const fKey = `sc_${c.id}`;
+      const isFlipped = !!state.flippedItems[fKey];
+      const textHtml = buildBilingualHtml(c.text, c.text_pt || c.text, fKey, true);
+      return `
+      <div class="study-mini-card">
+        ${c.image_url ? `<img src="${c.image_url}" alt="${escapeHtml(c.scene_pt)}" loading="lazy" />` : ""}
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+          <div class="mono accent-text">${escapeHtml(c.chunk)}</div>
+          ${c.text_pt ? `<button type="button" class="flip-btn ${isFlipped ? "active" : ""}" data-flip="${fKey}">${state.langMode === "pt" ? "🔄 EN" : "🔄 PT"}</button>` : ""}
+        </div>
+        <div style="font-size:13px">${textHtml}</div>
+        <div class="muted-label">${escapeHtml(c.tip_pt)}</div>
+        <button class="btn btn-ghost btn-sm mine-study-btn" data-idx="${i}">⛏️ Salvar no SRS (+10 XP)</button>
+      </div>`;
+    })
+    .join("");
+  grid.querySelectorAll("[data-flip]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const k = btn.dataset.flip;
+      state.flippedItems[k] = !state.flippedItems[k];
+      renderStageStudyCards(cards);
+    });
+  });
+  grid.querySelectorAll(".mine-study-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const c = cards[Number(btn.dataset.idx)];
+      if (c) mineConceptToSrs(c.chunk, `${c.text} — ${c.tip_pt}`, "Etapa", state.stage.step?.id || "Cyber");
+    });
+  });
+}
+
+function getLangModeLabel(mode) {
+  if (mode === "both") return "🇧🇷🇺🇸 Bilíngue (EN + PT)";
+  if (mode === "pt") return "🇧🇷 Português (+ 🔄 EN)";
+  return "🌐 EN + 🔄 Virar PT";
+}
+
+function syncLangToggleButtons() {
+  const lbl = getLangModeLabel(state.langMode);
+  document.querySelectorAll(".lang-mode-btn").forEach((b) => {
+    b.textContent = lbl;
+  });
+}
+
+function cycleLangMode() {
+  const order = ["flip", "both", "pt"];
+  const idx = order.indexOf(state.langMode);
+  state.langMode = order[(idx + 1) % order.length];
+  localStorage.setItem(LANG_MODE_KEY, state.langMode);
+  syncLangToggleButtons();
+  if (state.view === "stage" && state.stage.data) {
+    renderStageStudyCards(state.stage.data.study_cards || []);
+    renderStageExercise();
+  } else if (state.view === "placement" && state.placement.data) {
+    renderPlacement();
+  }
+}
+
+function buildBilingualHtml(enText, ptText, flipKey, clickable = true) {
+  const enHtml = clickable ? renderClickableTerms(enText, enText) : escapeHtml(enText);
+  const ptHtml = escapeHtml(ptText || enText);
+  const flipped = !!state.flippedItems[flipKey];
+  if (state.langMode === "both") {
+    return `<div class="ex-opt-texts"><span>${enHtml}</span>${ptText && ptText !== enText ? `<span class="bilingual-sub">🇧🇷 ${ptHtml}</span>` : ""}</div>`;
+  }
+  if (state.langMode === "pt") {
+    return `<div class="ex-opt-texts"><span>${ptHtml}</span>${flipped ? `<span class="bilingual-sub">🇺🇸 ${enHtml}</span>` : ""}</div>`;
+  }
+  return `<div class="ex-opt-texts"><span>${enHtml}</span>${flipped && ptText ? `<span class="bilingual-sub">🇧🇷 ${ptHtml}</span>` : ""}</div>`;
+}
+
+function renderStageExercise() {
+  const st = state.stage;
+  const data = st.data;
+  if (!data) return;
+  const total = data.exercises.length;
+  const pct = st.finished ? 100 : Math.round((st.idx / Math.max(1, total)) * 100);
+  document.getElementById("stage-progress-bar").style.width = `${pct}%`;
+  document.getElementById("stage-progress-label").textContent = st.finished
+    ? `Sessão concluída (${total}/${total})`
+    : `Questão ${st.idx + 1} / ${total}`;
+  document.getElementById("stage-score-label").textContent = `Acertos: ${st.correctCount} • +${st.sessionXp} XP`;
+
+  const arena = document.getElementById("stage-arena");
+  if (st.finished) {
+    const acc = Math.round((st.correctCount / Math.max(1, total)) * 100);
+    arena.innerHTML = `
+      <div style="text-align:center; padding: 14px 6px;">
+        <div style="font-size:40px; margin-bottom:8px;">🏆</div>
+        <h2>Etapa Praticada com Sucesso!</h2>
+        <p class="page-desc" style="margin:8px auto 16px;">
+          Você acertou <b>${st.correctCount}/${total} (${acc}%)</b> e acumulou <b>+${st.sessionXp} XP</b> nesta sessão.
+          Agora valide seu domínio no <b>Quiz (4/5)</b> para concluir a etapa e desbloquear a próxima!
+        </p>
+        <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="openQuizModal(state.stage.step, true)">✅ Fazer Quiz de Validação (4/5)</button>
+          <button class="btn btn-ghost" onclick="openStageView(state.stage.step, state.stage.mode)">🔄 Praticar Novamente</button>
+          <button class="btn btn-ghost" onclick="switchView('track')">← Voltar à Trilha</button>
+        </div>
+      </div>`;
+    return;
+  }
+
+  const ex = data.exercises[st.idx];
+  let bodyHtml = `
+    <div class="ex-head">
+      <span class="pill pill-accent">${escapeHtml(ex.modality)}</span>
+      <span class="mono muted-label">${escapeHtml(ex.chunk || "")}</span>
+    </div>
+    <div class="ex-prompt">${escapeHtml(ex.prompt_pt)}</div>
+  `;
+
+  if (ex.image_url) {
+    bodyHtml += `
+      <div class="scene-artboard">
+        <img src="${ex.image_url}" alt="${escapeHtml(ex.scene_pt || "")}" />
+        <div class="scene-caption">${escapeHtml(ex.scene || "")} ${escapeHtml(ex.scene_pt || "")}</div>
+      </div>`;
+  }
+
+  if (ex.kind === "scenario_to_defense") {
+    bodyHtml += `<div class="ex-options-grid single-col">`;
+    ex.options.forEach((opt, oi) => {
+      const pt = ex.options_pt?.[oi] || "";
+      const fKey = `${ex.id}_opt_${oi}`;
+      const isFlipped = !!state.flippedItems[fKey];
+      bodyHtml += `
+        <button class="ex-opt-btn" data-oi="${oi}" ${st.answered ? "disabled" : ""}>
+          <div class="ex-opt-main">
+            <span class="quiz-letter">${["A", "B", "C", "D"][oi]})</span>
+            ${buildBilingualHtml(opt, pt, fKey, true)}
+          </div>
+          ${pt && state.langMode !== "both" ? `<span class="flip-btn ${isFlipped ? "active" : ""}" data-flip="${fKey}" role="button" tabindex="0">${state.langMode === "pt" ? "🔄 EN" : "🔄 PT"}</span>` : ""}
+        </button>`;
+    });
+    bodyHtml += `</div>`;
+  } else if (ex.kind === "cloze") {
+    const fKey = `${ex.id}_cloze`;
+    const isFlipped = !!state.flippedItems[fKey];
+    bodyHtml += `<div class="cloze-flip-row"><div class="cloze-sentence" style="margin:0; flex:1;">${renderClickableTerms(ex.sentence_blank, ex.full_text)}</div>${ex.full_text_pt && state.langMode !== "both" ? `<button type="button" class="flip-btn ${isFlipped ? "active" : ""}" data-flip="${fKey}">🔄 Traduzir frase</button>` : ""}</div>`;
+    if (ex.full_text_pt && (state.langMode === "both" || state.langMode === "pt" || isFlipped)) {
+      bodyHtml += `<div class="bilingual-sub" style="margin-bottom:10px;">🇧🇷 ${escapeHtml(ex.full_text_pt)}</div>`;
+    }
+    bodyHtml += `<div class="ex-options-grid">`;
+    ex.options.forEach((opt, oi) => {
+      bodyHtml += `
+        <button class="ex-opt-btn mono" data-oi="${oi}" ${st.answered ? "disabled" : ""}>
+          <div class="ex-opt-main">
+            <span class="quiz-letter">${["A", "B", "C", "D"][oi]})</span>
+            <span>${escapeHtml(opt)}</span>
+          </div>
+        </button>`;
+    });
+    bodyHtml += `</div>`;
+  } else if (ex.kind === "order_steps") {
+    const fKey = `${ex.id}_order`;
+    const isFlipped = !!state.flippedItems[fKey];
+    if (ex.text_pt) {
+      bodyHtml += `<div class="cloze-flip-row"><span class="muted-label">${state.langMode === "both" || state.langMode === "pt" || isFlipped ? `🇧🇷 ${escapeHtml(ex.text_pt)}` : "Dica: clique em 🔄 para ver o sentido em português"}</span>${state.langMode !== "both" ? `<button type="button" class="flip-btn ${isFlipped ? "active" : ""}" data-flip="${fKey}">🔄 PT</button>` : ""}</div>`;
+    }
+    bodyHtml += `
+      <div class="builder-zone" id="stage-builder-zone">
+        ${st.builderPicked.length ? st.builderPicked.map((p, i) => `<button class="token-chip" data-remove="${i}" ${st.answered ? "disabled" : ""}>${escapeHtml(p.tok)}</button>`).join("") : '<span class="muted-label">Toque nos blocos abaixo na ordem correta...</span>'}
+      </div>
+      <div class="builder-bank" id="stage-builder-bank">
+        ${ex.bank_tokens
+          .map((tok, bi) => {
+            const used = st.builderPicked.some((p) => p.bi === bi);
+            return `<button class="token-chip ${used ? "used" : ""}" data-bi="${bi}" ${st.answered ? "disabled" : ""}>${escapeHtml(tok)}</button>`;
+          })
+          .join("")}
+      </div>
+      ${!st.answered ? `<div style="display:flex; gap:8px;"><button id="stage-check-builder" class="btn btn-primary btn-sm" ${st.builderPicked.length < ex.target_tokens.length ? "disabled" : ""}>Verificar Ordem ✓</button><button id="stage-clear-builder" class="btn btn-ghost btn-sm">Limpar</button></div>` : ""}
+    `;
+  } else if (ex.kind === "match_concept") {
+    bodyHtml += `<div class="match-grid"><div class="match-col">`;
+    ex.left.forEach((l) => {
+      const matched = !!st.matchPairsDone[l.pair_id];
+      const sel = st.matchLeftSel === l.pair_id;
+      bodyHtml += `
+        <button class="match-card ${matched ? "matched" : ""} ${sel ? "selected" : ""}" data-left="${escapeHtml(l.pair_id)}" ${matched || st.answered ? "disabled" : ""}>
+          ${l.image_url ? `<img src="${l.image_url}" alt="" />` : `<span>${escapeHtml(l.scene)}</span>`}
+          <span>${escapeHtml(l.scene_pt)}</span>
+        </button>`;
+    });
+    bodyHtml += `</div><div class="match-col">`;
+    ex.right.forEach((r) => {
+      const matched = !!st.matchPairsDone[r.pair_id];
+      bodyHtml += `
+        <button class="match-card ${matched ? "matched" : ""}" data-right="${escapeHtml(r.pair_id)}" ${matched || st.answered ? "disabled" : ""}>
+          <strong>${escapeHtml(r.chunk)}</strong>
+        </button>`;
+    });
+    bodyHtml += `</div></div>`;
+  }
+
+  if (st.answered) {
+    const mineText = ex.chunk || ex.options?.[ex.correct_index] || "Conceito";
+    const mineBack = ex.tip_pt || ex.full_text || "";
+    bodyHtml += `
+      <div class="ex-feedback ${st.wasCorrect ? "ok" : "err"}">
+        <strong>${st.wasCorrect ? "✅ Excelente! +5 XP" : "❌ Quase! Veja a explicação:"}</strong>
+        ${ex.tip_pt ? `<div>${escapeHtml(ex.tip_pt)}</div>` : ""}
+        ${ex.kind === "order_steps" ? `<div class="mono" style="font-size:12.5px; color:var(--green)">Ordem correta: ${escapeHtml(ex.target_tokens.join(" "))}</div>` : ""}
+      </div>
+      <div class="ex-footer">
+        <button id="stage-mine-ex-btn" class="btn btn-ghost btn-sm">⛏️ Salvar no SRS (+10 XP)</button>
+        <button id="stage-next-btn" class="btn btn-primary">${st.idx + 1 >= total ? "Finalizar Sessão (+50 XP) →" : "Próxima Questão →"}</button>
+      </div>`;
+  }
+
+  arena.innerHTML = bodyHtml;
+
+  arena.querySelectorAll("[data-flip]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const k = btn.dataset.flip;
+      state.flippedItems[k] = !state.flippedItems[k];
+      renderStageExercise();
+    });
+  });
+
+  // Bind events
+  if (ex.kind === "scenario_to_defense" || ex.kind === "cloze") {
+    arena.querySelectorAll(".ex-opt-btn").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        if (e.target.closest(".click-term") || e.target.closest("[data-flip]")) return;
+        const oi = Number(btn.dataset.oi);
+        const ok = oi === ex.correct_index;
+        handleStageAnswer(ok);
+        arena.querySelectorAll(".ex-opt-btn").forEach((b) => {
+          const idx = Number(b.dataset.oi);
+          if (idx === ex.correct_index) b.classList.add("correct");
+          else if (idx === oi && !ok) b.classList.add("wrong");
+        });
+      });
+    });
+  } else if (ex.kind === "order_steps") {
+    arena.querySelectorAll("[data-bi]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const bi = Number(btn.dataset.bi);
+        st.builderPicked.push({ bi, tok: ex.bank_tokens[bi] });
+        renderStageExercise();
+      });
+    });
+    arena.querySelectorAll("[data-remove]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        st.builderPicked.splice(Number(btn.dataset.remove), 1);
+        renderStageExercise();
+      });
+    });
+    document.getElementById("stage-clear-builder")?.addEventListener("click", () => {
+      st.builderPicked = [];
+      renderStageExercise();
+    });
+    document.getElementById("stage-check-builder")?.addEventListener("click", () => {
+      const built = st.builderPicked.map((p) => p.tok).join(" ").toLowerCase();
+      const target = ex.target_tokens.join(" ").toLowerCase();
+      handleStageAnswer(built === target);
+    });
+  } else if (ex.kind === "match_concept") {
+    arena.querySelectorAll("[data-left]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        st.matchLeftSel = btn.dataset.left;
+        renderStageExercise();
+      });
+    });
+    arena.querySelectorAll("[data-right]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!st.matchLeftSel) {
+          showToast("Selecione primeiro um cenário na coluna da esquerda.");
+          return;
+        }
+        const rightId = btn.dataset.right;
+        if (rightId === st.matchLeftSel) {
+          st.matchPairsDone[rightId] = true;
+          st.matchLeftSel = null;
+          if (Object.keys(st.matchPairsDone).length >= ex.left.length) {
+            handleStageAnswer(true);
+          } else {
+            renderStageExercise();
+          }
+        } else {
+          btn.classList.add("wrong-flash");
+          setTimeout(() => btn.classList.remove("wrong-flash"), 450);
+          showToast("Par incorreto — tente outra conexão!");
+        }
+      });
+    });
+  }
+
+  document.getElementById("stage-mine-ex-btn")?.addEventListener("click", () => {
+    const front = ex.chunk || ex.options?.[ex.correct_index] || "Conceito Cyber";
+    const back = ex.tip_pt || ex.full_text || "";
+    mineConceptToSrs(front, back, "Lição", st.step?.id || "Cyber");
+  });
+
+  document.getElementById("stage-next-btn")?.addEventListener("click", async () => {
+    if (st.idx + 1 >= total) {
+      st.finished = true;
+      const acc = Math.round((st.correctCount / Math.max(1, total)) * 100);
+      try {
+        const res = await fetch(`/api/curriculum/${st.step.id}/lesson/complete`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ accuracy_pct: acc }),
+        });
+        const updated = await res.json();
+        state.curriculum = updated;
+        st.sessionXp += updated.awarded_xp || 0;
+        renderCurriculum();
+        showToast(`🎉 Lição concluída! +${updated.awarded_xp || 50} XP`);
+      } catch {}
+      renderStageExercise();
+    } else {
+      st.idx += 1;
+      st.answered = false;
+      st.wasCorrect = false;
+      st.builderPicked = [];
+      st.matchLeftSel = null;
+      st.matchPairsDone = {};
+      renderStageExercise();
+    }
+  });
+}
+
+async function handleStageAnswer(isCorrect) {
+  const st = state.stage;
+  if (st.answered) return;
+  st.answered = true;
+  st.wasCorrect = isCorrect;
+  if (isCorrect) {
+    st.correctCount += 1;
+    st.sessionXp += 5;
+  }
+  renderStageExercise();
+  try {
+    const res = await fetch(`/api/curriculum/${st.step.id}/activity`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ correct: isCorrect }),
+    });
+    if (res.ok) {
+      state.curriculum = await res.json();
+      renderCurriculum();
+    }
+  } catch {}
+}
+
+// ================= PLACEMENT TEST VIEW (35 QUESTIONS + AUTOSAVE) =================
+function savePlacementDraft() {
+  try {
+    localStorage.setItem(PLACEMENT_DRAFT_KEY, JSON.stringify({ idx: state.placement.idx, answers: state.placement.answers }));
+    const pill = document.getElementById("placement-autosave-pill");
+    if (pill) pill.textContent = `💾 Rascunho salvo (${Object.keys(state.placement.answers).length})`;
+  } catch {}
+}
+
+function loadPlacementDraft() {
+  try {
+    const raw = localStorage.getItem(PLACEMENT_DRAFT_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed.answers === "object") {
+      state.placement.answers = parsed.answers || {};
+      state.placement.idx = Number(parsed.idx || 0);
+    }
+  } catch {}
+}
+
+async function loadPlacement() {
+  const box = document.getElementById("placement-container");
+  box.innerHTML = `<div class="card placement-card"><div class="quiz-loading"><div class="quiz-spinner"></div><div>Carregando diagnóstico de 35 questões...</div></div></div>`;
+  const res = await fetch("/api/placement");
+  state.placement.data = await res.json();
+  loadPlacementDraft();
+  renderPlacement();
+}
+
+function renderPlacement() {
+  const pl = state.placement;
+  const data = pl.data;
+  const box = document.getElementById("placement-container");
+  if (!data) return;
+
+  // If already completed and not retaking, show result card
+  if (data.previous_result?.completed && !pl.retaking) {
+    const r = data.previous_result;
+    const modBars = Object.entries(r.module_pcts || {})
+      .map(
+        ([k, v]) => `
+        <div class="readiness-track-item">
+          <div class="readiness-track-head"><span>${escapeHtml(k)}</span><strong class="mono">${v}%</strong></div>
+          <div class="progress-track progress-sm"><div class="progress-fill" style="width:${v}%"></div></div>
+        </div>`
+      )
+      .join("");
+    const skBars = Object.entries(r.skill_pcts || {})
+      .map(([k, v]) => `<span class="tag tag-accent">${escapeHtml(k)}: ${v}%</span>`)
+      .join(" ");
+    box.innerHTML = `
+      <div class="card placement-card">
+        <div class="eyebrow">Resultado do Diagnóstico • ${escapeHtml(r.date || "")}</div>
+        <h2>Nível Diagnosticado: ${escapeHtml(r.placed_level)}</h2>
+        <p class="page-desc" style="margin-bottom:14px;">${escapeHtml(r.roadmap_pt || "")}</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+          <span class="pill pill-accent">Acertos: ${r.score} / ${r.total} (${r.pct}%)</span>
+          ${skBars}
+        </div>
+        <div class="placement-results-grid">${modBars}</div>
+        <div style="display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="switchView('track')">Ir para Minha Trilha →</button>
+          <button class="btn btn-ghost" id="pl-retake-btn">🔄 Refazer Nivelamento</button>
+        </div>
+      </div>`;
+    document.getElementById("pl-retake-btn")?.addEventListener("click", () => {
+      pl.retaking = true;
+      pl.idx = 0;
+      pl.answers = {};
+      savePlacementDraft();
+      renderPlacement();
+    });
+    return;
+  }
+
+  const qs = data.questions || [];
+  const total = qs.length;
+  if (pl.idx >= total) pl.idx = total - 1;
+  if (pl.idx < 0) pl.idx = 0;
+  const q = qs[pl.idx];
+  const answeredCount = Object.keys(pl.answers).length;
+  const pct = Math.round((answeredCount / Math.max(1, total)) * 100);
+
+  let html = `
+    <div class="stage-progress-wrap">
+      <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <div class="stage-progress-meta mono">
+        <span>Questão ${pl.idx + 1} / ${total} • Módulo: ${escapeHtml(q.level)}</span>
+        <span>${answeredCount} / ${total} respondidas (${pct}%)</span>
+      </div>
+    </div>
+    <div class="card placement-card">
+      <div class="ex-head">
+        <span class="pill pill-accent">${escapeHtml(q.skill)}</span>
+        <span class="tag tag-neutral">${escapeHtml(q.level)}</span>
+      </div>
+      <div class="ex-prompt">${escapeHtml(q.prompt)}</div>
+  `;
+
+  if (q.image_url) {
+    html += `
+      <div class="scene-artboard">
+        <img src="${q.image_url}" alt="${escapeHtml(q.scene_pt || "")}" />
+        <div class="scene-caption">${escapeHtml(q.scene || "")} ${escapeHtml(q.scene_pt || "")}</div>
+      </div>`;
+  }
+
+  const curAns = pl.answers[q.id];
+  if (q.kind === "scenario_to_defense" || q.kind === "cloze") {
+    if (q.kind === "cloze") {
+      const fKey = `pl_${q.id}_cloze`;
+      const isFlipped = !!state.flippedItems[fKey];
+      html += `<div class="cloze-flip-row"><div class="cloze-sentence" style="margin:0; flex:1;">${escapeHtml(q.sentence_blank)}</div>${q.full_text_pt && state.langMode !== "both" ? `<button type="button" class="flip-btn ${isFlipped ? "active" : ""}" data-pl-flip="${fKey}">🔄 Traduzir frase</button>` : ""}</div>`;
+      if (q.full_text_pt && (state.langMode === "both" || state.langMode === "pt" || isFlipped)) {
+        html += `<div class="bilingual-sub" style="margin-bottom:10px;">🇧🇷 ${escapeHtml(q.full_text_pt)}</div>`;
+      }
+    }
+    html += `<div class="ex-options-grid ${q.kind === "scenario_to_defense" ? "single-col" : ""}">`;
+    q.options.forEach((opt, oi) => {
+      const sel = curAns === oi;
+      const pt = q.options_pt?.[oi] || "";
+      const fKey = `pl_${q.id}_opt_${oi}`;
+      const isFlipped = !!state.flippedItems[fKey];
+      const innerHtml = q.kind === "scenario_to_defense" ? buildBilingualHtml(opt, pt, fKey, false) : `<span>${escapeHtml(opt)}</span>`;
+      html += `
+        <button class="ex-opt-btn ${sel ? "selected" : ""}" data-pl-opt="${oi}">
+          <div class="ex-opt-main">
+            <span class="quiz-letter">${["A", "B", "C", "D"][oi]})</span>
+            ${innerHtml}
+          </div>
+          ${q.kind === "scenario_to_defense" && pt && state.langMode !== "both" ? `<span class="flip-btn ${isFlipped ? "active" : ""}" data-pl-flip="${fKey}" role="button" tabindex="0">${state.langMode === "pt" ? "🔄 EN" : "🔄 PT"}</span>` : ""}
+        </button>`;
+    });
+    html += `</div>`;
+  } else if (q.kind === "order_steps") {
+    const fKey = `pl_${q.id}_order`;
+    const isFlipped = !!state.flippedItems[fKey];
+    if (q.text_pt) {
+      html += `<div class="cloze-flip-row"><span class="muted-label">${state.langMode === "both" || state.langMode === "pt" || isFlipped ? `🇧🇷 ${escapeHtml(q.text_pt)}` : "Dica: clique em 🔄 para ver o sentido em português"}</span>${state.langMode !== "both" ? `<button type="button" class="flip-btn ${isFlipped ? "active" : ""}" data-pl-flip="${fKey}">🔄 PT</button>` : ""}</div>`;
+    }
+    const picked = Array.isArray(curAns) ? curAns : [];
+    const usedCounts = {};
+    picked.forEach((t) => (usedCounts[t] = (usedCounts[t] || 0) + 1));
+    html += `
+      <div class="builder-zone">
+        ${picked.length ? picked.map((t, i) => `<button class="token-chip" data-pl-rem="${i}">${escapeHtml(t)}</button>`).join("") : '<span class="muted-label">Toque nos blocos abaixo na ordem correta...</span>'}
+      </div>
+      <div class="builder-bank">
+        ${q.bank_tokens
+          .map((tok, bi) => {
+            const leftToUse = usedCounts[tok] || 0;
+            const isUsed = leftToUse > 0;
+            if (isUsed) usedCounts[tok] -= 1;
+            return `<button class="token-chip ${isUsed ? "used" : ""}" data-pl-tok="${escapeHtml(tok)}">${escapeHtml(tok)}</button>`;
+          })
+          .join("")}
+      </div>
+      <button class="btn btn-ghost btn-sm" id="pl-clear-order">Limpar blocos</button>
+    `;
+  } else if (q.kind === "match_concept") {
+    const pairs = curAns && typeof curAns === "object" ? curAns : {};
+    const matchedRight = new Set(Object.values(pairs));
+    html += `<div class="match-grid"><div class="match-col">`;
+    q.left.forEach((l) => {
+      const done = !!pairs[l.pair_id];
+      const sel = pl.matchLeftSel === l.pair_id;
+      html += `
+        <button class="match-card ${done ? "matched" : ""} ${sel ? "selected" : ""}" data-pl-left="${escapeHtml(l.pair_id)}">
+          ${l.image_url ? `<img src="${l.image_url}" alt="" />` : `<span>${escapeHtml(l.scene)}</span>`}
+          <span>${escapeHtml(l.scene_pt)}</span>
+        </button>`;
+    });
+    html += `</div><div class="match-col">`;
+    q.right.forEach((r) => {
+      const done = matchedRight.has(r.pair_id);
+      html += `
+        <button class="match-card ${done ? "matched" : ""}" data-pl-right="${escapeHtml(r.pair_id)}">
+          <strong>${escapeHtml(r.chunk)}</strong>
+        </button>`;
+    });
+    html += `</div></div><button class="btn btn-ghost btn-sm" id="pl-clear-match">Refazer conexões</button>`;
+  }
+
+  html += `
+      <div class="placement-nav-bar">
+        <button class="btn btn-ghost btn-sm" id="pl-prev" ${pl.idx === 0 ? "disabled" : ""}>← Anterior</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          ${pl.idx < total - 1 ? `<button class="btn btn-ghost btn-sm" id="pl-next">Próxima →</button>` : ""}
+          <button class="btn btn-primary" id="pl-submit" ${pl.submitting ? "disabled" : ""}>
+            ${pl.submitting ? "Avaliando..." : `Finalizar Diagnóstico (${answeredCount}/${total}) →`}
+          </button>
+        </div>
+      </div>
+    </div>`;
+
+  box.innerHTML = html;
+
+  box.querySelectorAll("[data-pl-flip]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const k = btn.dataset.plFlip;
+      state.flippedItems[k] = !state.flippedItems[k];
+      renderPlacement();
+    });
+  });
+
+  box.querySelectorAll("[data-pl-opt]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      if (e.target.closest("[data-pl-flip]")) return;
+      pl.answers[q.id] = Number(btn.dataset.plOpt);
+      savePlacementDraft();
+      renderPlacement();
+    });
+  });
+
+  box.querySelectorAll("[data-pl-tok]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const arr = Array.isArray(pl.answers[q.id]) ? [...pl.answers[q.id]] : [];
+      arr.push(btn.dataset.plTok);
+      pl.answers[q.id] = arr;
+      savePlacementDraft();
+      renderPlacement();
+    });
+  });
+
+  box.querySelectorAll("[data-pl-rem]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const arr = Array.isArray(pl.answers[q.id]) ? [...pl.answers[q.id]] : [];
+      arr.splice(Number(btn.dataset.plRem), 1);
+      if (arr.length) pl.answers[q.id] = arr;
+      else delete pl.answers[q.id];
+      savePlacementDraft();
+      renderPlacement();
+    });
+  });
+
+  document.getElementById("pl-clear-order")?.addEventListener("click", () => {
+    delete pl.answers[q.id];
+    savePlacementDraft();
+    renderPlacement();
+  });
+
+  box.querySelectorAll("[data-pl-left]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      pl.matchLeftSel = btn.dataset.plLeft;
+      renderPlacement();
+    });
+  });
+
+  box.querySelectorAll("[data-pl-right]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!pl.matchLeftSel) {
+        showToast("Escolha primeiro um cenário na coluna esquerda.");
+        return;
+      }
+      const pairs = pl.answers[q.id] && typeof pl.answers[q.id] === "object" ? { ...pl.answers[q.id] } : {};
+      pairs[pl.matchLeftSel] = btn.dataset.plRight;
+      pl.answers[q.id] = pairs;
+      pl.matchLeftSel = null;
+      savePlacementDraft();
+      renderPlacement();
+    });
+  });
+
+  document.getElementById("pl-clear-match")?.addEventListener("click", () => {
+    delete pl.answers[q.id];
+    pl.matchLeftSel = null;
+    savePlacementDraft();
+    renderPlacement();
+  });
+
+  document.getElementById("pl-prev")?.addEventListener("click", () => {
+    pl.idx = Math.max(0, pl.idx - 1);
+    pl.matchLeftSel = null;
+    savePlacementDraft();
+    renderPlacement();
+  });
+
+  document.getElementById("pl-next")?.addEventListener("click", () => {
+    pl.idx = Math.min(total - 1, pl.idx + 1);
+    pl.matchLeftSel = null;
+    savePlacementDraft();
+    renderPlacement();
+  });
+
+  document.getElementById("pl-submit")?.addEventListener("click", async () => {
+    pl.submitting = true;
+    renderPlacement();
+    try {
+      const res = await fetch("/api/placement/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ answers: pl.answers, model: getSelectedModel() }),
+      });
+      const out = await res.json();
+      localStorage.removeItem(PLACEMENT_DRAFT_KEY);
+      state.curriculum = out.curriculum;
+      pl.data.previous_result = out.placement;
+      pl.retaking = false;
+      pl.submitting = false;
+      renderCurriculum();
+      updateNavGate();
+      renderPlacement();
+      showToast(`🎯 Diagnóstico concluído! Nível: ${out.placement.placed_level} (0 XP grátis — pronto para estudar!)`);
+    } catch (err) {
+      pl.submitting = false;
+      showToast(`⚠️ Erro ao enviar diagnóstico: ${err.message}`);
+      renderPlacement();
+    }
+  });
+}
+
+// ================= SRS SM-2 VIEW =================
+async function loadSrsQueue() {
+  const res = await fetch("/api/srs/queue");
+  state.srs.data = await res.json();
+  state.srs.revealed = false;
+  renderSrs();
+}
+
+function renderSrs() {
+  const s = state.srs.data;
+  if (!s) return;
+  document.getElementById("srs-due-kpi").textContent = s.due_count;
+  document.getElementById("srs-mastered-kpi").textContent = s.mastered_count;
+  document.getElementById("srs-mined-kpi").textContent = s.mined_count;
+  document.getElementById("srs-reviews-kpi").textContent = s.total_reviews;
+  document.getElementById("nav-srs-badge").textContent = s.due_count;
+
+  const stage = document.getElementById("srs-stage-card");
+  if (!s.queue || !s.queue.length) {
+    stage.innerHTML = `
+      <div style="font-size:38px;">🎉</div>
+      <h2>Fila SRS em Dia!</h2>
+      <p class="page-desc">Você revisou todos os cartões pendentes de hoje. Minere novos termos clicando em qualquer conceito das lições ou adicione abaixo!</p>
+      <button class="btn btn-primary" onclick="switchView('track')">Voltar à Trilha →</button>`;
+    return;
+  }
+
+  const card = s.queue[0];
+  stage.innerHTML = `
+    <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+      <span class="tag tag-accent">${escapeHtml(card.category || "Cyber")}</span>
+      <span class="tag tag-neutral">${escapeHtml(card.tag || "Conceito")}</span>
+      ${card.mined ? '<span class="tag tag-green">⛏️ Minerado por você</span>' : ""}
+      <span class="mono muted-label">Restantes: ${s.queue.length}</span>
+    </div>
+    <div class="srs-front">${escapeHtml(card.front)}</div>
+    ${
+      state.srs.revealed
+        ? `<div class="srs-back">${escapeHtml(card.back)}</div>
+           <div class="srs-rating-row">
+             <button class="btn btn-ghost btn-sm" data-rate="again">🔁 Errei (hoje)</button>
+             <button class="btn btn-ghost btn-sm" data-rate="hard">😓 Difícil (1d)</button>
+             <button class="btn btn-primary btn-sm" data-rate="good">✅ Bom (+5 XP)</button>
+             <button class="btn btn-done btn-sm" data-rate="easy">⚡ Fácil (4d+)</button>
+           </div>`
+        : `<button id="srs-reveal-btn" class="btn btn-primary">Mostrar Resposta →</button>`
+    }
+  `;
+
+  document.getElementById("srs-reveal-btn")?.addEventListener("click", () => {
+    state.srs.revealed = true;
+    renderSrs();
+  });
+
+  stage.querySelectorAll("[data-rate]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const rating = btn.dataset.rate;
+      const res = await fetch("/api/srs/review", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ card_id: card.id, rating }),
+      });
+      const out = await res.json();
+      state.srs.data = out.srs;
+      state.srs.revealed = false;
+      if (out.curriculum) {
+        state.curriculum = out.curriculum;
+        renderCurriculum();
+      }
+      renderSrs();
+    });
+  });
+}
+
+document.getElementById("srs-mine-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const frontEl = document.getElementById("srs-mine-front");
+  const backEl = document.getElementById("srs-mine-back");
+  const catEl = document.getElementById("srs-mine-cat");
+  await mineConceptToSrs(frontEl.value, backEl.value, catEl.value, "Manual");
+  frontEl.value = "";
+  backEl.value = "";
+});
+
 // ================= VALIDATION QUIZ MODAL (5 QUESTIONS) =================
 function closeQuizModal() {
   document.getElementById("quiz-modal").classList.add("hidden");
   state.quiz.loading = false;
 }
 
-async function openQuizModal(step, useAi = true) {
+window.openQuizModal = async function (step, useAi = true) {
   state.quiz = { step, data: null, answers: {}, graded: false, loading: true };
   const modal = document.getElementById("quiz-modal");
   modal.classList.remove("hidden");
@@ -330,14 +1369,13 @@ async function openQuizModal(step, useAi = true) {
     </div>`;
 
   try {
-    const modelSel = document.getElementById("model-select");
-    const model = modelSel && modelSel.value ? modelSel.value : "cyber-tutor";
     const res = await fetch(`/api/curriculum/${step.id}/quiz`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ model, use_ai: useAi }),
+      body: JSON.stringify({ model: getSelectedModel(), use_ai: useAi }),
     });
     const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Falha ao gerar quiz");
     state.quiz.data = data;
     state.quiz.loading = false;
     document.getElementById("quiz-source-pill").textContent =
@@ -348,7 +1386,7 @@ async function openQuizModal(step, useAi = true) {
     state.quiz.loading = false;
     body.innerHTML = `<div class="quiz-banner fail">Erro ao gerar quiz: ${escapeHtml(err.message)}</div>`;
   }
-}
+};
 
 function renderQuizQuestions(resultBannerHtml = "") {
   const qData = state.quiz.data;
@@ -435,7 +1473,7 @@ async function submitQuizValidation() {
 
   const banner = passed
     ? `<div class="quiz-banner pass">
-         <span>🎉 Aprovado! Você acertou <b>${score}/${total}</b> — Etapa validada e <b>+${step.xp} XP</b> creditados!</span>
+         <span>🎉 Aprovado! Você acertou <b>${score}/${total}</b> — Etapa validada, próxima etapa desbloqueada e <b>+${step.xp} XP</b> creditados!</span>
        </div>`
     : `<div class="quiz-banner fail">
          <span>Quase lá! Você acertou <b>${score}/${total}</b> (precisa de ${passScore}/${total} para validar). Revise as explicações abaixo ou estude no Chat e tente de novo!</span>
@@ -477,7 +1515,6 @@ function launchLessonInChat(step) {
   else if (step.team === "redteam") modeSel.value = "Red Team (Pentest)";
   else if (step.team === "linux") modeSel.value = "Linux do Zero (Terminal)";
   else modeSel.value = "Purple Team (Geral)";
-
   switchView("chat");
   sendChatMessage(step.chat_prompt);
 }
@@ -503,8 +1540,7 @@ function appendMessageEl(role, contentHtml) {
       <div class="msg-bubble">
         <div class="md-body">${contentHtml}</div>
         <div class="msg-footer hidden"></div>
-      </div>
-    `;
+      </div>`;
   } else {
     row.innerHTML = `<div class="msg-bubble">${escapeHtml(contentHtml)}</div>`;
   }
@@ -542,7 +1578,7 @@ async function sendChatMessage(promptText) {
       body: JSON.stringify({
         message: text,
         history: historyPayload,
-        model: document.getElementById("model-select").value,
+        model: getSelectedModel(),
         study_mode: document.getElementById("mode-select").value,
         beginner_mode: document.getElementById("beginner-toggle").checked,
         use_rag: document.getElementById("rag-toggle").checked,
@@ -589,28 +1625,13 @@ async function sendChatMessage(promptText) {
     bodyEl.innerHTML = renderMarkdown(fullText);
   }
 
-  // Render footer (speed + collapsible sources)
   if (statsLine || retrievedSources.length) {
     let footerHtml = statsLine ? `<div class="msg-stats">${escapeHtml(statsLine)}</div>` : "";
     if (retrievedSources.length) {
       const items = retrievedSources
         .map((s) => {
-          const cls =
-            s.team === "blueteam"
-              ? "tag-blue"
-              : s.team === "redteam"
-              ? "tag-red"
-              : s.team === "linux"
-              ? "tag-amber"
-              : "tag-green";
-          const lbl =
-            s.team === "blueteam"
-              ? "Blue Team"
-              : s.team === "redteam"
-              ? "Red Team"
-              : s.team === "linux"
-              ? "Linux"
-              : "Guia";
+          const cls = s.team === "blueteam" ? "tag-blue" : s.team === "redteam" ? "tag-red" : s.team === "linux" ? "tag-amber" : "tag-green";
+          const lbl = s.team === "blueteam" ? "Blue Team" : s.team === "redteam" ? "Red Team" : s.team === "linux" ? "Linux" : "Guia";
           return `
             <div class="source-item">
               <div class="source-item-head">
@@ -650,7 +1671,6 @@ chatInput.addEventListener("keydown", (e) => {
     document.getElementById("chat-form").requestSubmit();
   }
 });
-
 document.getElementById("chat-form").addEventListener("submit", (e) => {
   e.preventDefault();
   const val = chatInput.value;
@@ -658,14 +1678,12 @@ document.getElementById("chat-form").addEventListener("submit", (e) => {
   chatInput.style.height = "auto";
   sendChatMessage(val);
 });
-
 document.querySelectorAll(".starter-card").forEach((card) => {
   card.addEventListener("click", () => {
     document.getElementById("mode-select").value = card.dataset.mode;
     sendChatMessage(card.dataset.prompt);
   });
 });
-
 document.getElementById("clear-chat-btn").addEventListener("click", () => {
   if (state.streaming) return;
   state.messages = [];
@@ -673,7 +1691,6 @@ document.getElementById("clear-chat-btn").addEventListener("click", () => {
   box.querySelectorAll(".msg-row").forEach((r) => r.remove());
   document.getElementById("chat-empty")?.classList.remove("hidden");
 });
-
 document.getElementById("export-btn").addEventListener("click", () => {
   if (!state.messages.length) {
     showToast("Nenhuma mensagem na conversa para exportar ainda.");
@@ -700,22 +1717,8 @@ async function loadKnowledge() {
   const grid = document.getElementById("kb-grid");
   grid.innerHTML = data.files
     .map((f) => {
-      const cls =
-        f.team === "blueteam"
-          ? "tag-blue"
-          : f.team === "redteam"
-          ? "tag-red"
-          : f.team === "linux"
-          ? "tag-amber"
-          : "tag-green";
-      const lbl =
-        f.team === "blueteam"
-          ? "Blue Team"
-          : f.team === "redteam"
-          ? "Red Team"
-          : f.team === "linux"
-          ? "Linux"
-          : "Guia";
+      const cls = f.team === "blueteam" ? "tag-blue" : f.team === "redteam" ? "tag-red" : f.team === "linux" ? "tag-amber" : "tag-green";
+      const lbl = f.team === "blueteam" ? "Blue Team" : f.team === "redteam" ? "Red Team" : f.team === "linux" ? "Linux" : "Guia";
       return `
         <div class="card kb-doc">
           <div style="min-width:0">
@@ -809,7 +1812,7 @@ function renderGlossary() {
   const grid = document.getElementById("glossary-grid");
   grid.innerHTML = items
     .map(
-      (i) => `
+      (i, idx) => `
       <div class="card glossary-card">
         <div class="glossary-head">
           <span class="glossary-term">${escapeHtml(i.term)}</span>
@@ -817,14 +1820,27 @@ function renderGlossary() {
         </div>
         <div class="glossary-def">${escapeHtml(i.definition)}</div>
         <div class="glossary-analogy"><b>💡 Analogia:</b> ${escapeHtml(i.analogy)}</div>
+        <div style="margin-top:8px;">
+          <button class="btn btn-ghost btn-sm gl-mine-btn" data-gidx="${idx}">⛏️ Salvar no SRS</button>
+        </div>
       </div>`
     )
     .join("");
+
+  grid.querySelectorAll(".gl-mine-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const it = items[Number(btn.dataset.gidx)];
+      if (it) mineConceptToSrs(it.term, `${it.definition} Analogia: ${it.analogy}`, it.category, "Glossário");
+    });
+  });
 }
 
 document.getElementById("glossary-search").addEventListener("input", renderGlossary);
+document.getElementById("stage-lang-toggle")?.addEventListener("click", cycleLangMode);
+document.getElementById("pl-lang-toggle")?.addEventListener("click", cycleLangMode);
+syncLangToggleButtons();
 
 // ================= BOOT =================
-loadCurriculum();
+loadCurriculum(true);
 refreshStatus(true);
 setInterval(() => refreshStatus(false), 5000);

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CyberMentor AI — Linear Studio</title>
-  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/styles.css?v=4" />
 </head>
 <body>
   <div class="app-shell">
@@ -38,13 +38,25 @@
             <span id="sb-xp" class="mono accent-text">0 XP</span>
             <span id="sb-pct" class="muted-label">0% concluído</span>
           </div>
+          <div class="sb-daily-row">
+            <span id="sb-daily" class="mono muted-label">Meta: 0/20 hoje</span>
+            <span id="sb-tier" class="tag tag-accent">Guiado</span>
+          </div>
         </div>
 
         <!-- NAVIGATION -->
         <nav class="nav-list">
+          <button class="nav-item" data-view="placement">
+            <span class="nav-left"><span class="nav-icon">🧭</span> Nivelamento</span>
+            <span id="nav-placement-badge" class="nav-badge">Obrigatório</span>
+          </button>
           <button class="nav-item active" data-view="track">
             <span class="nav-left"><span class="nav-icon">◈</span> Trilha de Treinamento</span>
             <span id="nav-track-badge" class="nav-badge">0%</span>
+          </button>
+          <button class="nav-item" data-view="srs">
+            <span class="nav-left"><span class="nav-icon">🧠</span> Revisão SRS</span>
+            <span id="nav-srs-badge" class="nav-badge">0</span>
           </button>
           <button class="nav-item" data-view="chat">
             <span class="nav-left"><span class="nav-icon">⌘</span> Chat Tutor + RAG</span>
@@ -56,7 +68,7 @@
           </button>
           <button class="nav-item" data-view="glossary">
             <span class="nav-left"><span class="nav-icon">❖</span> Glossário Interativo</span>
-            <span id="nav-gl-badge" class="nav-badge">34</span>
+            <span id="nav-gl-badge" class="nav-badge">42</span>
           </button>
         </nav>
       </div>
@@ -80,17 +92,50 @@
     <!-- MAIN WORKSPACE -->
     <main class="main-area">
 
+      <!-- ================= VIEW 0: NIVELAMENTO DIAGNOSTICO ================= -->
+      <section id="view-placement" class="view">
+        <header class="page-header">
+          <div>
+            <div class="eyebrow">Diagnóstico Inicial • 7 Módulos (35 Questões)</div>
+            <h1>Nivelamento Diagnóstico de Cibersegurança</h1>
+            <p class="page-desc">
+              Avalie seu domínio atual em <b>Fundamentos, Linux, Git/DevSecOps, Python/RAG, Redes/Blue Team, Red Team/OWASP e AI Security</b>.
+              As etapas até o seu nível serão desbloqueadas <b>zeradas (0 XP grátis)</b> para você ganhar 100% dos pontos no estudo diário!
+            </p>
+          </div>
+          <div class="placement-head-actions">
+            <button id="pl-lang-toggle" class="btn btn-ghost btn-sm lang-mode-btn" title="Alternar idioma das opções (EN + Virar PT / Bilíngue EN+PT / Português)">🌐 EN + 🔄 Virar PT</button>
+            <span id="placement-autosave-pill" class="pill pill-accent">💾 Rascunho salvo</span>
+          </div>
+        </header>
+
+        <div id="placement-gate-banner" class="card gate-banner hidden">
+          <div>
+            <strong>🔒 Conclua o Nivelamento Diagnóstico para liberar toda a plataforma.</strong>
+            <div class="muted-label">Seu progresso é salvo automaticamente a cada resposta neste navegador.</div>
+          </div>
+        </div>
+
+        <div id="placement-container" class="placement-container"></div>
+      </section>
+
       <!-- ================= VIEW 1: TRILHA GAMIFICADA ================= -->
       <section id="view-track" class="view active">
         <header class="page-header">
           <div>
-            <div class="eyebrow">Trilha Guiada • Do Zero ao Domínio</div>
+            <div class="eyebrow">Trilha Guiada • Do Zero ao Domínio em Cibersegurança</div>
             <h1>Treinamento em IA Local &amp; Cibersegurança</h1>
             <p class="page-desc">
-              Avance no seu ritmo: clique em <b>Estudar no Chat</b> para aprender cada etapa com o seu <code>cyber-tutor</code> e passe no <b>Quiz de Validação (4/5 acertos)</b> para concluir a etapa, acumular XP e desbloquear conquistas.
+              Clique em qualquer etapa desbloqueada para abrir a <b>Lição Interativa (20 questões + ilustrações + Click-a-Term)</b>, minere conceitos para a <b>Revisão SRS</b> e passe no <b>Quiz (4/5)</b> para desbloquear a próxima etapa.
             </p>
           </div>
-          <button class="btn btn-primary" onclick="switchView('chat')">Abrir Chat Tutor →</button>
+          <div class="header-actions-row">
+            <label class="toggle-pill" title="Desbloquear todas as etapas sem seguir ordem sequencial">
+              <input type="checkbox" id="free-mode-toggle" />
+              <span>🔓 Modo Livre</span>
+            </label>
+            <button class="btn btn-primary" onclick="switchView('chat')">Abrir Chat Tutor →</button>
+          </div>
         </header>
 
         <!-- KPI CARDS -->
@@ -98,22 +143,51 @@
           <div class="card kpi-card">
             <div class="muted-label">Pontuação Acumulada</div>
             <div id="kpi-xp" class="kpi-value mono">0 XP</div>
-            <div id="kpi-xp-sub" class="kpi-sub">de 2.750 XP totais</div>
+            <div id="kpi-xp-sub" class="kpi-sub">de 3.450 XP totais</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="muted-label">Meta Diária (20/dia)</div>
+            <div id="kpi-daily" class="kpi-value mono">0 / 20</div>
+            <div id="kpi-daily-sub" class="kpi-sub">Pratique lições e SRS todo dia</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="muted-label">Nível Adaptativo</div>
+            <div id="kpi-tier" class="kpi-value">1: Guiado</div>
+            <div id="kpi-tier-sub" class="kpi-sub">Acurácia móvel: 0%</div>
           </div>
           <div class="card kpi-card">
             <div class="muted-label">Progresso da Trilha</div>
             <div id="kpi-pct" class="kpi-value mono">0%</div>
-            <div id="kpi-steps-sub" class="kpi-sub">0 / 18 etapas concluídas</div>
+            <div id="kpi-steps-sub" class="kpi-sub">0 / 22 etapas • 0 dias</div>
           </div>
-          <div class="card kpi-card">
-            <div class="muted-label">Conquistas Desbloqueadas</div>
-            <div id="kpi-badges" class="kpi-value mono">0 / 6</div>
-            <div class="kpi-sub">Complete módulos para ganhar</div>
+        </div>
+
+        <!-- CYBER READINESS METRICS BANNER -->
+        <div class="card readiness-panel">
+          <div class="panel-title-row">
+            <div>
+              <span class="panel-title">🛡️ Cyber Readiness — Métricas Anti-Platô</span>
+              <div class="muted-label">Evolução real combinando etapas concluídas, acurácia móvel e retenção no SRS SM-2</div>
+            </div>
+            <div class="readiness-pills">
+              <span id="rd-concepts" class="pill pill-accent">0 conceitos</span>
+              <span id="rd-mined" class="tag tag-green">⛏️ 0 minerados</span>
+              <span id="rd-srs" class="tag tag-blue">🧠 0 revisões SRS</span>
+            </div>
           </div>
-          <div class="card kpi-card">
-            <div class="muted-label">Dias Ativos de Estudo</div>
-            <div id="kpi-days" class="kpi-value mono">0 dias</div>
-            <div class="kpi-sub">Consistência vence intensidade</div>
+          <div class="readiness-tracks">
+            <div class="readiness-track-item">
+              <div class="readiness-track-head"><span>🔵 Prontidão SOC / Blue Team</span><strong id="rd-soc-pct" class="mono">0%</strong></div>
+              <div class="progress-track progress-sm"><div id="rd-soc-bar" class="progress-fill" style="width:0%"></div></div>
+            </div>
+            <div class="readiness-track-item">
+              <div class="readiness-track-head"><span>🟣 Prontidão AppSec / OWASP</span><strong id="rd-appsec-pct" class="mono">0%</strong></div>
+              <div class="progress-track progress-sm"><div id="rd-appsec-bar" class="progress-fill" style="width:0%"></div></div>
+            </div>
+            <div class="readiness-track-item">
+              <div class="readiness-track-head"><span>🔴 Prontidão Pentest / Red Team</span><strong id="rd-pentest-pct" class="mono">0%</strong></div>
+              <div class="progress-track progress-sm"><div id="rd-pentest-bar" class="progress-fill" style="width:0%"></div></div>
+            </div>
           </div>
         </div>
 
@@ -121,7 +195,7 @@
         <div class="card badges-panel">
           <div class="panel-title-row">
             <span class="panel-title">Conquistas da Jornada</span>
-            <span class="muted-label">Desbloqueie concluindo todas as etapas de cada módulo</span>
+            <span id="kpi-badges" class="mono muted-label">0 / 7 desbloqueadas</span>
           </div>
           <div id="badges-grid" class="badges-grid"></div>
         </div>
@@ -140,7 +214,117 @@
         <div id="modules-container" class="modules-stack"></div>
       </section>
 
-      <!-- ================= VIEW 2: CHAT TUTOR + RAG ================= -->
+      <!-- ================= VIEW 1B: DEDICATED INTERACTIVE STAGE VIEW ================= -->
+      <section id="view-stage" class="view">
+        <div class="stage-topbar">
+          <button class="btn btn-ghost btn-sm" onclick="switchView('track')">← Voltar à Trilha</button>
+          <div class="stage-topbar-actions">
+            <button id="stage-lang-toggle" class="btn btn-ghost btn-sm lang-mode-btn" title="Alternar idioma das opções (EN + Virar PT / Bilíngue EN+PT / Português)">🌐 EN + 🔄 Virar PT</button>
+            <button id="stage-chat-btn" class="btn btn-ghost btn-sm">💬 Estudar no Chat</button>
+            <button id="stage-quiz-btn" class="btn btn-primary btn-sm">✅ Quiz de Validação (4/5)</button>
+          </div>
+        </div>
+
+        <header class="stage-header card">
+          <div class="stage-header-main">
+            <div class="eyebrow" id="stage-eyebrow">Lição Interativa • 20 Questões</div>
+            <h1 id="stage-title">Carregando Etapa...</h1>
+            <p id="stage-concept" class="page-desc"></p>
+            <div class="stage-pattern-row">
+              <code id="stage-pattern"></code>
+              <span class="muted-label">💡 Clique em qualquer termo técnico sublinhado para ver a explicação e minerar para o SRS!</span>
+            </div>
+          </div>
+        </header>
+
+        <!-- MODE TABS -->
+        <div class="stage-mode-tabs" id="stage-mode-tabs">
+          <button class="filter-chip active" data-mode="mixed">🎯 Misto (20)</button>
+          <button class="filter-chip" data-mode="visual">🖼️ Cenários &amp; Ameaças</button>
+          <button class="filter-chip" data-mode="cloze">⌨️ Comandos &amp; Lacunas</button>
+          <button class="filter-chip" data-mode="builder">🧩 Sequência de Defesa</button>
+          <button class="filter-chip" data-mode="match">🔗 Conexão de Conceitos</button>
+        </div>
+
+        <!-- PROGRESS BAR -->
+        <div class="stage-progress-wrap">
+          <div class="progress-track">
+            <div id="stage-progress-bar" class="progress-fill" style="width: 0%"></div>
+          </div>
+          <div class="stage-progress-meta mono">
+            <span id="stage-progress-label">Questão 1 / 20</span>
+            <span id="stage-score-label" class="accent-text">Acertos: 0 • +0 XP</span>
+          </div>
+        </div>
+
+        <!-- INTERACTIVE EXERCISE ARENA -->
+        <div id="stage-arena" class="card stage-arena"></div>
+
+        <!-- COLLAPSIBLE STUDY CARDS -->
+        <details class="card stage-study-drawer">
+          <summary>📖 Cartões de Estudo desta Etapa (6 cenários práticos + 1-Click Minerar para SRS)</summary>
+          <div id="stage-study-cards" class="stage-study-grid"></div>
+        </details>
+      </section>
+
+      <!-- ================= VIEW 2: REVISAO ESPACADA SRS (SM-2) ================= -->
+      <section id="view-srs" class="view">
+        <header class="page-header">
+          <div>
+            <div class="eyebrow">Repetição Espaçada • Algoritmo SM-2</div>
+            <h1>Revisão SRS de Cibersegurança</h1>
+            <p class="page-desc">
+              Fixe portas críticas, comandos Linux, filtros Wireshark, vulnerabilidades OWASP, táticas MITRE ATT&amp;CK e todos os conceitos minerados por você com 1 clique.
+            </p>
+          </div>
+        </header>
+
+        <div class="kpi-grid">
+          <div class="card kpi-card">
+            <div class="muted-label">Pendentes Hoje</div>
+            <div id="srs-due-kpi" class="kpi-value mono">0</div>
+            <div class="kpi-sub">Prontos para revisão agora</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="muted-label">Dominados (SM-2)</div>
+            <div id="srs-mastered-kpi" class="kpi-value mono">0</div>
+            <div class="kpi-sub">Cartões consolidados</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="muted-label">Minerados por Você</div>
+            <div id="srs-mined-kpi" class="kpi-value mono">0</div>
+            <div class="kpi-sub">Salvos via Click-a-Term</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="muted-label">Revisões Concluídas</div>
+            <div id="srs-reviews-kpi" class="kpi-value mono">0</div>
+            <div class="kpi-sub">+5 XP por revisão</div>
+          </div>
+        </div>
+
+        <div id="srs-stage-card" class="card srs-stage-card"></div>
+
+        <!-- QUICK CONCEPT MINING FORM -->
+        <div class="card srs-mine-box">
+          <div class="panel-title">⛏️ Minerar Novo Conceito para o SRS (+10 XP)</div>
+          <div class="muted-label" style="margin-bottom: 10px;">Adicione qualquer comando, porta, CVE, regra SIEM ou conceito que você quer memorizar para sempre.</div>
+          <form id="srs-mine-form" class="srs-mine-form">
+            <input id="srs-mine-front" type="text" class="text-input" placeholder="Frente (ex.: ss -tulnp ou OWASP A01 Broken Access Control)" required />
+            <input id="srs-mine-back" type="text" class="text-input" placeholder="Verso (ex.: Lista portas TCP/UDP em escuta e seus processos no Linux)" required />
+            <select id="srs-mine-cat" class="select-input">
+              <option value="Linux">🐧 Linux</option>
+              <option value="Redes">🌐 Redes</option>
+              <option value="Blue Team">🔵 Blue Team / SOC</option>
+              <option value="OWASP">🟣 OWASP / AppSec</option>
+              <option value="Red Team">🔴 Red Team</option>
+              <option value="AI Security">🤖 AI Security</option>
+            </select>
+            <button type="submit" class="btn btn-primary">+ Adicionar ao SRS</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ================= VIEW 3: CHAT TUTOR + RAG ================= -->
       <section id="view-chat" class="view">
         <div class="chat-layout">
           <!-- TOP CHAT TOOLBAR -->
@@ -212,7 +396,7 @@
         </div>
       </section>
 
-      <!-- ================= VIEW 3: BASE DE CONHECIMENTO ================= -->
+      <!-- ================= VIEW 4: BASE DE CONHECIMENTO ================= -->
       <section id="view-knowledge" class="view">
         <header class="page-header">
           <div>
@@ -253,26 +437,40 @@
         <div id="kb-grid" class="kb-grid"></div>
       </section>
 
-      <!-- ================= VIEW 4: GLOSSARIO INTERATIVO ================= -->
+      <!-- ================= VIEW 5: GLOSSARIO INTERATIVO ================= -->
       <section id="view-glossary" class="view">
         <header class="page-header">
           <div>
             <div class="eyebrow">Referência Rápida para Iniciantes</div>
             <h1>Glossário de Termos, Siglas &amp; Analogias</h1>
             <p class="page-desc">
-              Esqueceu o que significa <code>VRAM</code>, <code>RAG</code>, <code>CUDA</code>, <code>Host-Only</code> ou <code>NIST</code>? Pesquise aqui em segundos.
+              Esqueceu o que significa <code>VRAM</code>, <code>SIEM</code>, <code>MITRE ATT&amp;CK</code>, <code>Host-Only</code> ou <code>NIST</code>? Pesquise aqui e salve no SRS com 1 clique.
             </p>
           </div>
         </header>
 
         <div class="glossary-controls">
-          <input id="glossary-search" type="search" class="text-input" placeholder="Buscar termo, sigla ou palavra-chave (ex.: CUDA, RAG, Wireshark, Git, OWASP)..." />
+          <input id="glossary-search" type="search" class="text-input" placeholder="Buscar termo, sigla ou palavra-chave (ex.: CUDA, SIEM, Wireshark, Git, OWASP)..." />
           <div id="glossary-cats" class="filter-bar" style="margin: 0;"></div>
         </div>
 
         <div id="glossary-grid" class="glossary-grid"></div>
       </section>
     </main>
+  </div>
+
+  <!-- CLICK-A-TERM POPOVER -->
+  <div id="term-popover" class="term-popover hidden" role="dialog">
+    <div class="term-popover-head">
+      <strong id="tp-title">Termo Técnico</strong>
+      <button id="tp-close" class="btn btn-ghost btn-sm" title="Fechar">✕</button>
+    </div>
+    <div id="tp-body" class="term-popover-body">Consultando...</div>
+    <div id="tp-example" class="term-popover-example mono"></div>
+    <div class="term-popover-foot">
+      <span id="tp-source" class="muted-label"></span>
+      <button id="tp-mine-btn" class="btn btn-primary btn-sm">⛏️ Salvar no SRS (+10 XP)</button>
+    </div>
   </div>
 
   <!-- QUIZ VALIDATION MODAL -->
@@ -306,6 +504,6 @@
   <!-- TOAST CONTAINER -->
   <div id="toast-container" class="toast-container"></div>
 
-  <script src="/static/app.js"></script>
+  <script src="/static/app.js?v=4"></script>
 </body>
 </html>

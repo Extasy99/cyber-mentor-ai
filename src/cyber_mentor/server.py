@@ -13,6 +13,7 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+from starlette.concurrency import run_in_threadpool
 
 from cyber_mentor.config import (
     DEFAULT_MODEL,
@@ -26,14 +27,23 @@ from cyber_mentor.curriculum import (
     complete_step_with_quiz,
     find_step,
     get_curriculum_state,
+    get_srs_queue,
+    is_step_unlocked,
+    mine_concept_to_srs,
+    record_activity_answer,
+    record_lesson_completion,
+    review_srs_card,
+    set_free_mode,
     toggle_step,
 )
+from cyber_mentor.lessons import build_stage_lesson, lookup_term_in_context
+from cyber_mentor.placement import evaluate_placement, get_placement_exam
 from cyber_mentor.quiz import PASS_SCORE, generate_step_quiz
 from cyber_mentor.rag import CyberRAG, build_rag_prompt
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
 
-app = FastAPI(title="CyberMentor AI Studio", version="0.2.0")
+app = FastAPI(title="CyberMentor AI Studio", version="0.3.0")
 app.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")
 
 _rag_instance: CyberRAG | None = None
@@ -116,6 +126,41 @@ class QuizCompleteRequest(BaseModel):
     total: int = 5
 
 
+class FreeModeRequest(BaseModel):
+    enabled: bool = False
+
+
+class ActivityAnswerRequest(BaseModel):
+    correct: bool = True
+
+
+class LessonCompleteRequest(BaseModel):
+    accuracy_pct: int = 100
+
+
+class TermLookupRequest(BaseModel):
+    term: str
+    context: str = ""
+    model: str = DEFAULT_MODEL
+
+
+class PlacementSubmitRequest(BaseModel):
+    answers: dict[str, Any]
+    model: str = DEFAULT_MODEL
+
+
+class SrsReviewRequest(BaseModel):
+    card_id: str
+    rating: str  # again | hard | good | easy
+
+
+class SrsMineRequest(BaseModel):
+    front: str
+    back: str = ""
+    category: str = "Mineração"
+    tag: str = "Conceito"
+
+
 @app.get("/")
 def serve_index() -> FileResponse:
     return FileResponse(str(WEB_DIR / "index.html"))
@@ -147,6 +192,91 @@ def api_curriculum() -> dict[str, Any]:
     return get_curriculum_state()
 
 
+@app.post("/api/curriculum/free-mode")
+def api_free_mode(req: FreeModeRequest) -> dict[str, Any]:
+    return set_free_mode(req.enabled)
+
+
+@app.get("/api/stage/{step_id}")
+@app.get("/api/curriculum/{step_id}/lesson")
+def api_get_stage_lesson(step_id: str, mode: str = "mixed") -> dict[str, Any]:
+    if not find_step(step_id):
+        raise HTTPException(status_code=404, detail=f"Etapa desconhecida: {step_id}")
+    if not is_step_unlocked(step_id):
+        raise HTTPException(
+            status_code=403,
+            detail="Etapa bloqueada! Passe no Quiz (4/5) da etapa anterior para desbloquear.",
+        )
+    try:
+        return build_stage_lesson(step_id, mode=mode)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/api/curriculum/{step_id}/activity")
+def api_record_activity(step_id: str, req: ActivityAnswerRequest) -> dict[str, Any]:
+    try:
+        return record_activity_answer(step_id, correct=req.correct)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/api/curriculum/{step_id}/lesson/complete")
+def api_complete_lesson(step_id: str, req: LessonCompleteRequest) -> dict[str, Any]:
+    try:
+        return record_lesson_completion(step_id, accuracy_pct=req.accuracy_pct)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/api/term/lookup")
+async def api_term_lookup(req: TermLookupRequest) -> dict[str, Any]:
+    try:
+        return await run_in_threadpool(lookup_term_in_context, req.term, req.context, req.model)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/placement")
+def api_get_placement() -> dict[str, Any]:
+    return get_placement_exam()
+
+
+@app.post("/api/placement/submit")
+async def api_submit_placement(req: PlacementSubmitRequest) -> dict[str, Any]:
+    return await run_in_threadpool(evaluate_placement, req.answers, req.model)
+
+
+@app.get("/api/srs/queue")
+def api_srs_queue() -> dict[str, Any]:
+    return get_srs_queue()
+
+
+@app.post("/api/srs/review")
+def api_srs_review(req: SrsReviewRequest) -> dict[str, Any]:
+    try:
+        return review_srs_card(req.card_id, req.rating)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/srs/mine")
+def api_srs_mine(req: SrsMineRequest) -> dict[str, Any]:
+    try:
+        return mine_concept_to_srs(
+            front=req.front,
+            back=req.back,
+            category=req.category,
+            tag=req.tag,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 @app.post("/api/curriculum/{step_id}/toggle")
 def api_toggle_step(step_id: str) -> dict[str, Any]:
     try:
@@ -160,12 +290,24 @@ def api_generate_quiz(step_id: str, req: QuizGenerateRequest) -> dict[str, Any]:
     found = find_step(step_id)
     if not found:
         raise HTTPException(status_code=404, detail=f"Etapa desconhecida: {step_id}")
+    if not is_step_unlocked(step_id):
+        raise HTTPException(
+            status_code=403,
+            detail="Etapa bloqueada! Passe no Quiz (4/5) da etapa anterior para desbloquear.",
+        )
     mod_id, step = found
     return generate_step_quiz(mod_id, step, get_rag(), model=req.model, use_ai=req.use_ai)
 
 
 @app.post("/api/curriculum/{step_id}/complete")
 def api_complete_with_quiz(step_id: str, req: QuizCompleteRequest) -> dict[str, Any]:
+    if not find_step(step_id):
+        raise HTTPException(status_code=404, detail=f"Etapa desconhecida: {step_id}")
+    if not is_step_unlocked(step_id):
+        raise HTTPException(
+            status_code=403,
+            detail="Etapa bloqueada! Passe no Quiz (4/5) da etapa anterior para desbloquear.",
+        )
     try:
         return complete_step_with_quiz(step_id, score=req.score, total=req.total, pass_score=PASS_SCORE)
     except ValueError as exc:
@@ -283,7 +425,10 @@ def api_chat_stream(req: ChatRequest) -> StreamingResponse:
         tok_s = 0.0
         tokens = 0
         try:
-            stream = ollama.chat(model=req.model, messages=payload, stream=True)
+            chat_kwargs: dict[str, Any] = {"model": req.model, "messages": payload, "stream": True}
+            if "qwen3" in (req.model or "").lower():
+                chat_kwargs["think"] = False
+            stream = ollama.chat(**chat_kwargs)
             for part in stream:
                 token = part.get("message", {}).get("content", "")
                 if token:
