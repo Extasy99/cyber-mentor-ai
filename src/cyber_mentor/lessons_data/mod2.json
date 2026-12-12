@@ -1,0 +1,312 @@
+{
+  "module_id": "mod2",
+  "title": "Git, GitHub e Segurança no Código",
+  "stages": {
+    "m2_s1": {
+      "concept_pt": "Versione código com segurança usando commits limpos, branches e .gitignore rigoroso contra vazamento de segredos.",
+      "pattern": "git status | .gitignore | git commit -m",
+      "items": [
+        {
+          "id": "m2_s1_1",
+          "text": "List .env and private keys inside .gitignore before your first commit",
+          "chunk": ".gitignore (proteger segredos)",
+          "scene": "🚫🔑",
+          "scene_en": "Git shield blocking secret .env and key files from repository commits",
+          "scene_pt": "Escudo do .gitignore barrando arquivos .env e chaves privadas antes do commit",
+          "key": ".gitignore",
+          "distractors": [
+            "README.md",
+            "LICENSE",
+            "Makefile"
+          ],
+          "tip_pt": "Nunca confie na memória: coloque .env, *.pem, *.key e .venv no .gitignore logo na criação do repositório.",
+          "text_pt": "Liste .env e chaves privadas dentro do .gitignore antes do seu primeiro commit"
+        },
+        {
+          "id": "m2_s1_2",
+          "text": "Run git status to verify staged files before pushing to GitHub",
+          "chunk": "git status (inspeção pré-commit)",
+          "scene": "🔍🌿",
+          "scene_en": "Repository checklist verifying modified files before saving a commit",
+          "scene_pt": "Checklist do Git verificando arquivos alterados antes de enviar ao GitHub",
+          "key": "git status",
+          "distractors": [
+            "git reset --hard",
+            "rm -rf .git",
+            "curl -X POST"
+          ],
+          "tip_pt": "git status mostra exatamente o que será gravado no commit, evitando enviar arquivos sensíveis ou pesados por engano.",
+          "text_pt": "Execute git status para verificar os arquivos preparados antes de empurrar para o GitHub"
+        },
+        {
+          "id": "m2_s1_3",
+          "text": "Create a separate feature branch to test security fixes safely",
+          "chunk": "Branch isolada (git checkout -b)",
+          "scene": "🌿🔀",
+          "scene_en": "Parallel Git branch isolating new security patch from main timeline",
+          "scene_pt": "Branch paralela isolando correções de segurança sem quebrar a main",
+          "key": "branch",
+          "distractors": [
+            "daemon",
+            "socket",
+            "cookie"
+          ],
+          "tip_pt": "Trabalhar em branches permite revisar o código via Pull Request antes de mesclar na branch principal (main).",
+          "text_pt": "Crie uma ramificação de funcionalidade separada para testar correções de segurança de forma segura"
+        },
+        {
+          "id": "m2_s1_4",
+          "text": "Keep heavy .gguf model weights out of Git repositories completely",
+          "chunk": "Evitar binários .gguf no Git",
+          "scene": "📦🚫",
+          "scene_en": "Oversized binary file blocked from entering lightweight source repo",
+          "scene_pt": "Arquivo binário gigante bloqueado para manter o repositório Git leve",
+          "key": ".gguf",
+          "distractors": [
+            ".py",
+            ".md",
+            ".json"
+          ],
+          "tip_pt": "Pesos de IA têm vários gigabytes e travam o GitHub; versionamos apenas o código-fonte e o Modelfile.",
+          "text_pt": "Manter pesos pesados de modelos .gguf fora de repositórios Git completamente"
+        },
+        {
+          "id": "m2_s1_5",
+          "text": "Review recent commit history quickly using git log --oneline",
+          "chunk": "git log --oneline (histórico)",
+          "scene": "📜🌿",
+          "scene_en": "Clean timeline showing concise commit hashes and messages",
+          "scene_pt": "Linha do tempo compacta mostrando hashes e mensagens dos últimos commits",
+          "key": "git log",
+          "distractors": [
+            "git push",
+            "git init",
+            "git clone"
+          ],
+          "tip_pt": "Mensagens claras de commit ajudam auditores e colegas a entender quando e por que uma correção de segurança entrou.",
+          "text_pt": "Revisite rapidamente a história de commits recentes usando git log --oneline"
+        },
+        {
+          "id": "m2_s1_6",
+          "text": "Use git diff to audit every changed code line before committing",
+          "chunk": "git diff (revisão linha a linha)",
+          "scene": "➕➖",
+          "scene_en": "Code diff view highlighting added green lines and removed red lines",
+          "scene_pt": "Comparação linha a linha destacando adições e remoções antes do commit",
+          "key": "git diff",
+          "distractors": [
+            "git fetch",
+            "git tag",
+            "git remote"
+          ],
+          "tip_pt": "Revisar o git diff evita deixar senhas de teste, debug ligado ou tokens hardcoded no código final.",
+          "text_pt": "Use git diff para auditoria de cada linha de código alterada antes de confirmar"
+        }
+      ]
+    },
+    "m2_s2": {
+      "concept_pt": "Previna vazamentos de credenciais em repositórios públicos com checagens pré-commit e rotação imediata de chaves.",
+      "pattern": "Pre-commit secret scan -> bloquear API keys antes do push",
+      "items": [
+        {
+          "id": "m2_s2_1",
+          "text": "Automated bots scan public GitHub commits for leaked API keys",
+          "chunk": "Bots de varredura de segredos",
+          "scene": "🤖🚨",
+          "scene_en": "Radar alert detecting exposed API token inside a public repository",
+          "scene_pt": "Alerta de radar detectando chave de API exposta em repositório público",
+          "key": "API keys",
+          "distractors": [
+            "CSS rules",
+            "SVG icons",
+            "HTML tags"
+          ],
+          "tip_pt": "Bots monitoram o GitHub em tempo real e podem abusar de uma chave vazada em menos de 60 segundos após o push.",
+          "text_pt": "Bots automatizados escaneiam commits públicos do GitHub em busca de chaves de API expostas"
+        },
+        {
+          "id": "m2_s2_2",
+          "text": "If a secret leaks to GitHub, revoke and rotate it immediately",
+          "chunk": "Revogar e rotacionar credencial",
+          "scene": "🔄🔑",
+          "scene_en": "Compromised key replaced immediately with a fresh rotated credential",
+          "scene_pt": "Chave comprometida revogada e substituída imediatamente por uma nova",
+          "key": "rotate",
+          "distractors": [
+            "comment",
+            "rename",
+            "compress"
+          ],
+          "tip_pt": "Apenas apagar o arquivo em um novo commit NÃO remove o segredo do histórico Git: sempre revogue e gere outra chave!",
+          "text_pt": "Se uma informação secreta for exposta no GitHub, revogue e rotacione imediatamente"
+        },
+        {
+          "id": "m2_s2_3",
+          "text": "Run pre-commit secret scanning hooks before code leaves your laptop",
+          "chunk": "Pre-commit secret scanning",
+          "scene": "🛑🔐",
+          "scene_en": "Security gate inspecting staged code before allowing a commit",
+          "scene_pt": "Cancela de segurança inspecionando código em busca de segredos antes do commit",
+          "key": "pre-commit",
+          "distractors": [
+            "post-mortem",
+            "dns-cache",
+            "load-balancer"
+          ],
+          "tip_pt": "Travas pré-commit (como gitleaks ou o script git subir) bloqueiam o envio localmente antes do vazamento acontecer.",
+          "text_pt": "Execute hooks de escaneamento de segredos antes do código sair do seu laptop"
+        },
+        {
+          "id": "m2_s2_4",
+          "text": "Store sensitive tokens in environment variables instead of source code",
+          "chunk": "Variáveis de ambiente (.env)",
+          "scene": "🔐⚙️",
+          "scene_en": "Secure vault injecting environment variables into running application",
+          "scene_pt": "Cofre injetando tokens via variáveis de ambiente sem gravar no código",
+          "key": "environment variables",
+          "distractors": [
+            "HTML comments",
+            "commit messages",
+            "public logs"
+          ],
+          "tip_pt": "Carregar segredos via os.getenv() mantém o código-fonte 100% compartilhável sem expor credenciais reais.",
+          "text_pt": "Armazene tokens sensíveis em variáveis de ambiente em vez de no código-fonte"
+        },
+        {
+          "id": "m2_s2_5",
+          "text": "Commit a safe .env.example template without any real secret values",
+          "chunk": ".env.example (modelo seguro)",
+          "scene": "📋✅",
+          "scene_en": "Template config file showing variable names with empty placeholders",
+          "scene_pt": "Arquivo modelo mostrando apenas nomes de variáveis sem valores secretos",
+          "key": ".env.example",
+          "distractors": [
+            "id_rsa",
+            "shadow.bak",
+            "secrets.json"
+          ],
+          "tip_pt": "O arquivo .env.example documenta quais variáveis o projeto precisa sem expor senhas verdadeiras.",
+          "text_pt": "Comitando um modelo seguro .env.example sem nenhum valor real de segredo"
+        },
+        {
+          "id": "m2_s2_6",
+          "text": "Enable GitHub push protection to block secrets on the server",
+          "chunk": "GitHub Push Protection",
+          "scene": "☁️🛡️",
+          "scene_en": "Cloud shield rejecting pushes that contain detected secret patterns",
+          "scene_pt": "Escudo na nuvem recusando push contendo padrões conhecidos de tokens",
+          "key": "push protection",
+          "distractors": [
+            "port forwarding",
+            "split tunneling",
+            "arp spoofing"
+          ],
+          "tip_pt": "O Push Protection do GitHub funciona como segunda camada de defesa caso um token passe despercebido localmente.",
+          "text_pt": "Habilite a proteção de empurrão do GitHub para bloquear segredos no servidor"
+        }
+      ]
+    },
+    "m2_s3": {
+      "concept_pt": "Substitua senhas em texto claro por autenticação OAuth, chaves SSH Ed25519 e cofres de credenciais.",
+      "pattern": "gh auth status | OAuth + MFA + SSH Ed25519",
+      "items": [
+        {
+          "id": "m2_s3_1",
+          "text": "Verify your GitHub CLI OAuth session using gh auth status",
+          "chunk": "gh auth status (OAuth CLI)",
+          "scene": "🪪✅",
+          "scene_en": "Authenticated OAuth badge verified inside command line terminal",
+          "scene_pt": "Crachá OAuth verificado e ativo na linha de comando do GitHub CLI",
+          "key": "gh auth status",
+          "distractors": [
+            "git blame",
+            "nmap -sn",
+            "chmod 600"
+          ],
+          "tip_pt": "gh auth status confirma qual conta está autenticada, o protocolo usado e os escopos de permissão ativos.",
+          "text_pt": "Verifique sua sessão OAuth CLI do GitHub usando gh auth status"
+        },
+        {
+          "id": "m2_s3_2",
+          "text": "OAuth grants scoped temporary tokens without exposing your main password",
+          "chunk": "OAuth (tokens com escopo)",
+          "scene": "🎟️🔐",
+          "scene_en": "Scoped access pass granting limited permissions without master password",
+          "scene_pt": "Passe de acesso com escopo limitado sem revelar sua senha principal",
+          "key": "OAuth",
+          "distractors": [
+            "Telnet",
+            "FTP",
+            "HTTP"
+          ],
+          "tip_pt": "Com OAuth você pode revogar o acesso de uma ferramenta específica sem precisar trocar sua senha principal.",
+          "text_pt": "O OAuth concede tokens temporários com escopo sem expor sua senha principal"
+        },
+        {
+          "id": "m2_s3_3",
+          "text": "Enable phishing-resistant MFA to protect your GitHub developer account",
+          "chunk": "MFA (autenticação multifator)",
+          "scene": "📱🔑",
+          "scene_en": "Smartphone authenticator and security key protecting login portal",
+          "scene_pt": "Celular autenticador e chave de segurança protegendo o login com MFA",
+          "key": "MFA",
+          "distractors": [
+            "SQL",
+            "CSS",
+            "UDP"
+          ],
+          "tip_pt": "Mesmo se um atacante roubar sua senha, o MFA (app autenticador ou passkey/FIDO2) impede a invasão da conta.",
+          "text_pt": "Ative o MFA resistente a phishing para proteger sua conta de desenvolvedor do GitHub"
+        },
+        {
+          "id": "m2_s3_4",
+          "text": "Generate modern SSH keys with Ed25519 for fast strong cryptography",
+          "chunk": "Chave SSH Ed25519",
+          "scene": "🔐⚡",
+          "scene_en": "Cryptographic public and private key pair linking laptop to server",
+          "scene_pt": "Par de chaves criptográficas Ed25519 conectando seu PC ao servidor",
+          "key": "Ed25519",
+          "distractors": [
+            "MD5",
+            "DES",
+            "ROT13"
+          ],
+          "tip_pt": "Ed25519 é mais rápido, menor e mais seguro que chaves RSA antigas: crie com ssh-keygen -t ed25519.",
+          "text_pt": "gere chaves SSH modernas com Ed25519 para criptografia forte e rápida"
+        },
+        {
+          "id": "m2_s3_5",
+          "text": "Keep tokens encrypted inside the OS Credential Manager vault",
+          "chunk": "Cofre de Credenciais do SO",
+          "scene": "🏦🔒",
+          "scene_en": "Operating system vault storing encrypted developer credentials safely",
+          "scene_pt": "Cofre criptografado do sistema operacional protegendo seus tokens",
+          "key": "vault",
+          "distractors": [
+            "clipboard",
+            "browser tab",
+            "desktop note"
+          ],
+          "tip_pt": "Armazenar tokens no Cofre de Credenciais evita deixá-los em arquivos de texto puro legíveis por qualquer script.",
+          "text_pt": "Manter os tokens criptografados dentro do cofre do Gerenciador de Credenciais do SO"
+        },
+        {
+          "id": "m2_s3_6",
+          "text": "Follow least privilege by granting tokens only needed repository scopes",
+          "chunk": "Princípio do menor privilégio",
+          "scene": "🎯🔒",
+          "scene_en": "Precision key unlocking only one authorized repository door",
+          "scene_pt": "Chave de precisão abrindo apenas o repositório estritamente necessário",
+          "key": "least privilege",
+          "distractors": [
+            "full admin",
+            "open guest",
+            "default root"
+          ],
+          "tip_pt": "Se um token tiver apenas permissão de leitura em um repo, o impacto de um eventual vazamento é drasticamente reduzido.",
+          "text_pt": "Seguindo o princípio do privilégio mínimo, conceda apenas os escopos necessários do repositório para os tokens"
+        }
+      ]
+    }
+  }
+}

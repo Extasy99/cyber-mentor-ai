@@ -1,0 +1,312 @@
+{
+  "module_id": "mod4",
+  "title": "Redes, Wireshark & Blue Team (Defesa)",
+  "stages": {
+    "m4_s1": {
+      "concept_pt": "Compreenda TCP/IP, Three-Way Handshake, portas críticas, DNS e filtros Wireshark para inspecionar tráfego suspeito.",
+      "pattern": "SYN -> SYN-ACK -> ACK | Wireshark: tcp.flags.syn == 1",
+      "items": [
+        {
+          "id": "m4_s1_1",
+          "text": "TCP establishes reliable connections using the SYN SYN-ACK ACK handshake",
+          "chunk": "Three-Way Handshake (TCP)",
+          "scene": "🤝🌐",
+          "scene_en": "Two network nodes completing a three-step SYN and ACK handshake",
+          "scene_pt": "Dois nós de rede concluindo o handshake TCP em três passos (SYN, SYN-ACK, ACK)",
+          "key": "handshake",
+          "distractors": [
+            "backdoor",
+            "ransomware",
+            "keylogger"
+          ],
+          "tip_pt": "O Three-Way Handshake garante comunicação confiável; pacotes SYN em massa sem ACK costumam indicar um port scan.",
+          "text_pt": "TCP estabelece conexões confiáveis usando o handshaking SYN SYN-ACK ACK"
+        },
+        {
+          "id": "m4_s1_2",
+          "text": "Filter Wireshark with tcp.flags.syn == 1 to spot port scans",
+          "chunk": "Filtro Wireshark SYN Scan",
+          "scene": "🦈📡",
+          "scene_en": "Wireshark packet stream highlighting suspicious SYN probe packets",
+          "scene_pt": "Fluxo de pacotes no Wireshark destacando pacotes SYN de varredura de portas",
+          "key": "Wireshark",
+          "distractors": [
+            "Notepad",
+            "Docker",
+            "PyTorch"
+          ],
+          "tip_pt": "Usar tcp.flags.syn == 1 and tcp.flags.ack == 0 isola rapidamente novas tentativas de conexão TCP na rede.",
+          "text_pt": "Filtre Wireshark com tcp.flags.syn == 1 para identificar escaneamentos de portas"
+        },
+        {
+          "id": "m4_s1_3",
+          "text": "Port 443 carries encrypted HTTPS traffic protected by TLS certificates",
+          "chunk": "Porta 443 (HTTPS / TLS)",
+          "scene": "🔒🌐",
+          "scene_en": "Encrypted web tunnel passing safely through firewall port 443",
+          "scene_pt": "Túnel HTTPS criptografado trafegando com segurança pela porta 443",
+          "key": "443",
+          "distractors": [
+            "21",
+            "23",
+            "80"
+          ],
+          "tip_pt": "Porta 80 é HTTP em texto claro; porta 443 usa TLS (HTTPS) para proteger dados e credenciais em trânsito.",
+          "text_pt": "A porta 443 transporta tráfego HTTPS encriptado protegido por certificados TLS"
+        },
+        {
+          "id": "m4_s1_4",
+          "text": "Inspect DNS queries on port 53 to detect malware command domains",
+          "chunk": "DNS (Porta 53) e Caça a C2",
+          "scene": "🔍🌐",
+          "scene_en": "DNS query stream flagged for suspicious random domain lookups",
+          "scene_pt": "Fluxo de consultas DNS na porta 53 analisado em busca de domínios maliciosos",
+          "key": "53",
+          "distractors": [
+            "22",
+            "3306",
+            "3389"
+          ],
+          "tip_pt": "Mesmo quando o tráfego web está criptografado, os logs de DNS revelam quais domínios um host infectado tentou resolver.",
+          "text_pt": "Inspeção de consultas DNS na porta 53 para detectar domínios de malware"
+        },
+        {
+          "id": "m4_s1_5",
+          "text": "Block unauthorized inbound ports at the perimeter using a stateful firewall",
+          "chunk": "Firewall Stateful (perímetro)",
+          "scene": "🧱🛡️",
+          "scene_en": "Brick firewall wall with shield blocking unauthorized network packets",
+          "scene_pt": "Muro de firewall bloqueando pacotes externos não autorizados na borda",
+          "key": "firewall",
+          "distractors": [
+            "compiler",
+            "crawler",
+            "browser"
+          ],
+          "tip_pt": "Um firewall stateful acompanha o estado das conexões e só permite tráfego de retorno que corresponde a sessões legítimas.",
+          "text_pt": "Bloqueie portas de entrada não autorizadas na periferia usando um firewall estatal"
+        },
+        {
+          "id": "m4_s1_6",
+          "text": "Segment corporate networks with VLANs to limit attacker lateral movement",
+          "chunk": "Segmentação de rede (VLAN)",
+          "scene": "🔀🛡️",
+          "scene_en": "Network router dividing isolated security zones to stop lateral spread",
+          "scene_pt": "Roteador separando zonas isoladas de rede para conter movimentação lateral",
+          "key": "lateral movement",
+          "distractors": [
+            "code linting",
+            "dark mode",
+            "cache hit"
+          ],
+          "tip_pt": "Se um computador de escritório for comprometido, a segmentação impede acesso direto aos servidores de banco de dados.",
+          "text_pt": "Separe redes corporativas com VLANs para limitar o movimento lateral do atacante"
+        }
+      ]
+    },
+    "m4_s2": {
+      "concept_pt": "Aplique o NIST CSF 2.0 (Govern, Identify, Protect, Detect, Respond, Recover) e o ciclo de Resposta a Incidentes (NIST SP 800-61).",
+      "pattern": "Detect -> Contain -> Eradicate -> Recover -> Lessons Learned",
+      "items": [
+        {
+          "id": "m4_s2_1",
+          "text": "NIST CSF 2.0 adds Govern as the central function guiding cybersecurity",
+          "chunk": "NIST CSF 2.0 (Govern)",
+          "scene": "🧭🏛️",
+          "scene_en": "Six-pillar governance compass aligning cybersecurity defense strategy",
+          "scene_pt": "Bússola de governança do NIST CSF 2.0 alinhando as seis funções de defesa",
+          "key": "Govern",
+          "distractors": [
+            "Exploit",
+            "Bruteforce",
+            "Spoof"
+          ],
+          "tip_pt": "O NIST CSF 2.0 organiza a segurança em 6 funções: Govern, Identify, Protect, Detect, Respond e Recover.",
+          "text_pt": "O NIST CSF 2.0 adiciona Governar como a função central orientando a cibersegurança"
+        },
+        {
+          "id": "m4_s2_2",
+          "text": "Isolate an infected endpoint immediately during the containment phase",
+          "chunk": "Contenção imediata de host",
+          "scene": "🚧💻",
+          "scene_en": "Compromised workstation quarantined inside an isolated containment ring",
+          "scene_pt": "Estação infectada colocada em quarentena na fase de contenção",
+          "key": "containment",
+          "distractors": [
+            "onboarding",
+            "marketing",
+            "refactoring"
+          ],
+          "tip_pt": "Conter (isolar da rede via EDR/VLAN) impede que um ransomware se espalhe enquanto preserva evidências na memória RAM.",
+          "text_pt": "Isolize imediatamente um ponto final infectado durante a fase de contenção"
+        },
+        {
+          "id": "m4_s2_3",
+          "text": "SIEM correlates logs from firewalls, endpoints, and identity providers continuously",
+          "chunk": "SIEM (correlação de logs)",
+          "scene": "📡🔔",
+          "scene_en": "SOC radar dashboard correlating security alerts and warning bell",
+          "scene_pt": "Radar SIEM correlacionando alertas de firewall, endpoints e login no SOC",
+          "key": "SIEM",
+          "distractors": [
+            "HTML",
+            "BIOS",
+            "HDMI"
+          ],
+          "tip_pt": "Um SIEM centraliza eventos de toda a empresa e dispara alertas quando combina sinais suspeitos (ex.: login anômalo + download massivo).",
+          "text_pt": "O SIEM correlaciona logs de firewalls, pontos finais e provedores de identidade continuamente"
+        },
+        {
+          "id": "m4_s2_4",
+          "text": "Verify clean offline backups before starting system recovery after ransomware",
+          "chunk": "Recuperação com backups offline",
+          "scene": "💾✅",
+          "scene_en": "Air-gapped backup vault restoring clean verified server images",
+          "scene_pt": "Cofre de backup imutável restaurando sistemas limpos após um incidente",
+          "key": "backups",
+          "distractors": [
+            "cookies",
+            "banners",
+            "tooltips"
+          ],
+          "tip_pt": "Backups imutáveis/offline (regra 3-2-1) garantem recuperação sem pagar resgate e sem restaurar malware escondido.",
+          "text_pt": "Verifique cópias de segurança offline limpas antes de iniciar a recuperação do sistema após um ransomware"
+        },
+        {
+          "id": "m4_s2_5",
+          "text": "Conduct a blameless lessons learned review to harden future defenses",
+          "chunk": "Lições Aprendidas (Post-Incident)",
+          "scene": "📋📈",
+          "scene_en": "Incident timeline board turning post-mortem findings into stronger rules",
+          "scene_pt": "Linha do tempo de incidente transformando achados em novas defesas",
+          "key": "lessons learned",
+          "distractors": [
+            "port scanning",
+            "social engineering",
+            "password spraying"
+          ],
+          "tip_pt": "A etapa de Lições Aprendidas (NIST SP 800-61) fecha o ciclo criando novas regras de SIEM e corrigindo falhas de processo.",
+          "text_pt": "Realize uma revisão de lições aprendidas sem atribuir culpa para fortalecer as defesas futuras"
+        },
+        {
+          "id": "m4_s2_6",
+          "text": "Report suspicious phishing emails using official SOC triage playbooks quickly",
+          "chunk": "Playbook de Phishing (SOC)",
+          "scene": "🎣🛡️",
+          "scene_en": "Email shield deflecting a phishing hook away from employee inbox",
+          "scene_pt": "Escudo de e-mail bloqueando anzol de phishing com playbook do SOC",
+          "key": "phishing",
+          "distractors": [
+            "caching",
+            "indexing",
+            "routing"
+          ],
+          "tip_pt": "Playbooks padronizados aceleram a triagem: verificar remetente (SPF/DKIM/DMARC), cabeçalhos, anexos e links em sandbox.",
+          "text_pt": "Relate e-mails suspeitos de phishing rapidamente usando playbooks de triagem oficiais de SOC"
+        }
+      ]
+    },
+    "m4_s3": {
+      "concept_pt": "Use o MITRE ATT&CK para mapear Táticas (o objetivo) e Técnicas (o como) de invasores em regras reais de detecção no SOC.",
+      "pattern": "Tática (objetivo) -> Técnica (como) -> Detecção no SIEM/EDR",
+      "items": [
+        {
+          "id": "m4_s3_1",
+          "text": "In MITRE ATT&CK, tactics describe the adversary high-level tactical goal",
+          "chunk": "Táticas MITRE ATT&CK",
+          "scene": "🗺️🛡️",
+          "scene_en": "Tactical matrix columns mapping adversary goals across attack lifecycle",
+          "scene_pt": "Matriz tática mapeando os objetivos de alto nível de um invasor",
+          "key": "tactics",
+          "distractors": [
+            "fonts",
+            "pixels",
+            "drivers"
+          ],
+          "tip_pt": "Táticas respondem 'POR QUÊ' o invasor age (ex.: Initial Access, Persistence, Credential Access, Exfiltration).",
+          "text_pt": "No MITRE ATT&CK, as táticas descrevem o objetivo tático estratégico do adversário"
+        },
+        {
+          "id": "m4_s3_2",
+          "text": "Techniques document how adversaries achieve a tactic in real environments",
+          "chunk": "Técnicas MITRE ATT&CK",
+          "scene": "🔬🎯",
+          "scene_en": "Magnifier inspecting specific adversary methods linked to defense controls",
+          "scene_pt": "Lupa detalhando métodos específicos de ataque ligados a controles de defesa",
+          "key": "Techniques",
+          "distractors": [
+            "Subnets",
+            "Monitors",
+            "Keyboards"
+          ],
+          "tip_pt": "Enquanto Táticas são o objetivo, Técnicas mostram 'COMO' ele é executado — permitindo criar alertas concretos no SOC.",
+          "text_pt": "As técnicas documentam como os adversários alcançam uma tática em ambientes reais"
+        },
+        {
+          "id": "m4_s3_3",
+          "text": "Monitor unexpected scheduled tasks to detect attacker persistence early",
+          "chunk": "Detecção de Persistência",
+          "scene": "⏰🚨",
+          "scene_en": "Scheduled task clock flagged with security alert on endpoint monitor",
+          "scene_pt": "Tarefa agendada suspeita disparando alerta de persistência no endpoint",
+          "key": "persistence",
+          "distractors": [
+            "latency",
+            "bandwidth",
+            "resolution"
+          ],
+          "tip_pt": "Invasores criam tarefas agendadas (cron / Task Scheduler) para manter acesso mesmo após o servidor reiniciar.",
+          "text_pt": "Monitore tarefas agendadas inesperadas para detectar a persistência do atacante precocemente"
+        },
+        {
+          "id": "m4_s3_4",
+          "text": "Use Zero Trust principles to verify every user and device continuously",
+          "chunk": "Zero Trust (Nunca confie, sempre verifique)",
+          "scene": "🔐✅",
+          "scene_en": "Zero Trust checkpoint verifying identity and device health on every request",
+          "scene_pt": "Checkpoint Zero Trust validando identidade e dispositivo a cada acesso",
+          "key": "Zero Trust",
+          "distractors": [
+            "Open Relay",
+            "Default Allow",
+            "Plaintext Auth"
+          ],
+          "tip_pt": "Zero Trust assume que a rede interna também pode ser comprometida, exigindo autenticação forte e menor privilégio sempre.",
+          "text_pt": "Use os princípios Zero Trust para verificar continuamente todos os usuários e dispositivos"
+        },
+        {
+          "id": "m4_s3_5",
+          "text": "Correlate impossible travel logins to detect stolen account credential access",
+          "chunk": "Detecção de Credencial Roubada",
+          "scene": "🌍🚨",
+          "scene_en": "Global login alert flagging simultaneous access from distant regions",
+          "scene_pt": "Alerta de viagem impossível detectando uso simultâneo de credencial roubada",
+          "key": "credential access",
+          "distractors": [
+            "disk defrag",
+            "gpu boost",
+            "screen share"
+          ],
+          "tip_pt": "Logins de dois países distantes em poucos minutos (impossible travel) são forte indício de roubo de sessão ou senha.",
+          "text_pt": "Correlacione logs de login impossíveis de viajar para detectar o acesso a credenciais de conta roubadas"
+        },
+        {
+          "id": "m4_s3_6",
+          "text": "Purple Team exercises validate whether SIEM detections catch simulated techniques",
+          "chunk": "Purple Team (validação contínua)",
+          "scene": "🟣🛡️",
+          "scene_en": "Red and Blue shields uniting to calibrate SOC detection coverage",
+          "scene_pt": "Integração Purple Team validando na prática a cobertura de alertas do SOC",
+          "key": "Purple Team",
+          "distractors": [
+            "Cold Boot",
+            "Print Spool",
+            "Safe Mode"
+          ],
+          "tip_pt": "O Purple Team une ataque ético e defesa: cada simulação vira uma regra de detecção testada e comprovada.",
+          "text_pt": "Os exercícios da equipe Purple validam se as detecções do SIEM capturam as técnicas simuladas"
+        }
+      ]
+    }
+  }
+}

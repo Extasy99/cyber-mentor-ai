@@ -1,0 +1,414 @@
+{
+  "module_id": "mod_linux",
+  "title": "Linux do Zero ao Terminal Confiante",
+  "stages": {
+    "mlin_s1": {
+      "concept_pt": "Domine a hierarquia de diretórios do Linux (/, /etc, /var/log, /tmp, /home) e a navegação segura no terminal.",
+      "pattern": "/etc (configs) | /var/log (logs) | /tmp (temporários)",
+      "items": [
+        {
+          "id": "mlin_s1_1",
+          "text": "System configuration files in Linux live inside the /etc directory",
+          "chunk": "/etc (configurações do sistema)",
+          "scene": "⚙️📂",
+          "scene_en": "Linux system folder storing server configuration files securely",
+          "scene_pt": "Pasta /etc armazenando arquivos centrais de configuração do servidor",
+          "key": "/etc",
+          "distractors": [
+            "/tmp",
+            "/dev",
+            "/mnt"
+          ],
+          "tip_pt": "Em /etc ficam arquivos críticos como /etc/passwd, /etc/shadow, /etc/ssh/sshd_config e /etc/hosts.",
+          "text_pt": "Arquivos de configuração do sistema no Linux estão localizados dentro do diretório /etc"
+        },
+        {
+          "id": "mlin_s1_2",
+          "text": "Blue Team analysts inspect authentication alerts inside /var/log",
+          "chunk": "/var/log (registros e logs)",
+          "scene": "📜🔍",
+          "scene_en": "Security log vault collecting Linux authentication and daemon events",
+          "scene_pt": "Cofre de logs em /var/log reunindo eventos de autenticação e serviços",
+          "key": "/var/log",
+          "distractors": [
+            "/bin",
+            "/boot",
+            "/proc"
+          ],
+          "tip_pt": "Logs como /var/log/auth.log e /var/log/syslog são a primeira fonte para detectar força bruta SSH e uso de sudo.",
+          "text_pt": "Analistas da Equipe Azul examinam alertas de autenticação dentro do diretório /var/log"
+        },
+        {
+          "id": "mlin_s1_3",
+          "text": "Attackers often drop temporary payloads inside the world-writable /tmp folder",
+          "chunk": "/tmp (pasta temporária monitorada)",
+          "scene": "⚠️📁",
+          "scene_en": "Temporary folder flagged with security alert for suspicious binaries",
+          "scene_pt": "Pasta temporária /tmp sinalizada para monitoramento de binários suspeitos",
+          "key": "/tmp",
+          "distractors": [
+            "/boot",
+            "/lib",
+            "/usr/share"
+          ],
+          "tip_pt": "Como qualquer usuário pode gravar em /tmp, analistas de SOC monitoram execuções suspeitas originadas dessa pasta.",
+          "text_pt": "Atacantes frequentemente deixam cargas temporárias dentro da pasta /tmp, que tem permissão de escrita mundial"
+        },
+        {
+          "id": "mlin_s1_4",
+          "text": "Use mkdir -p to create nested project directories in one command",
+          "chunk": "mkdir -p (criar pastas)",
+          "scene": "🗂️➕",
+          "scene_en": "Nested folder hierarchy created cleanly from terminal",
+          "scene_pt": "Hierarquia de pastas aninhadas criada com um único comando",
+          "key": "mkdir -p",
+          "distractors": [
+            "rm -rf",
+            "chmod -R",
+            "kill -9"
+          ],
+          "tip_pt": "A opção -p cria todas as pastas intermediárias sem dar erro caso alguma já exista.",
+          "text_pt": "Use mkdir -p para criar diretórios de projeto aninhados em uma única comando"
+        },
+        {
+          "id": "mlin_s1_5",
+          "text": "Read short configuration files directly in the terminal with cat",
+          "chunk": "cat (ler arquivos)",
+          "scene": "📄💻",
+          "scene_en": "Terminal screen displaying clean text lines from a config file",
+          "scene_pt": "Tela de terminal exibindo o conteúdo textual de um arquivo de configuração",
+          "key": "cat",
+          "distractors": [
+            "mv",
+            "cp",
+            "mkdir"
+          ],
+          "tip_pt": "cat exibe arquivos curtos rapidamente; para arquivos gigantes de log, prefira less, head ou tail.",
+          "text_pt": "Leia arquivos de configuração curtos diretamente no terminal com o comando cat"
+        },
+        {
+          "id": "mlin_s1_6",
+          "text": "User personal files and SSH keys reside inside /home directories",
+          "chunk": "/home (pastas de usuários)",
+          "scene": "🏠🔑",
+          "scene_en": "User home directory containing personal workspace and SSH key vault",
+          "scene_pt": "Diretório /home guardando arquivos do usuário e sua pasta .ssh",
+          "key": "/home",
+          "distractors": [
+            "/sbin",
+            "/sys",
+            "/opt"
+          ],
+          "tip_pt": "Cada usuário comum tem sua pasta em /home/usuario (atalho ~), onde também fica o diretório oculto ~/.ssh.",
+          "text_pt": "Arquivos pessoais dos usuários e chaves SSH residem dentro dos diretórios /home"
+        }
+      ]
+    },
+    "mlin_s2": {
+      "concept_pt": "Combine comandos com pipes (|), redirecionamentos (> e >>) e filtros (grep, find, tail) para caçar pistas em logs.",
+      "pattern": "cat log | grep -i 'Failed' | tail -n 20",
+      "items": [
+        {
+          "id": "mlin_s2_1",
+          "text": "Connect two commands using a pipe so output feeds into grep",
+          "chunk": "Pipe | (encadear comandos)",
+          "scene": "🔗⚙️",
+          "scene_en": "Pipeline tube channeling command output directly into a filter",
+          "scene_pt": "Tubo de pipeline enviando a saída de um comando para o filtro seguinte",
+          "key": "pipe",
+          "distractors": [
+            "daemon",
+            "socket",
+            "kernel"
+          ],
+          "tip_pt": "O pipe (|) é o superpoder do Linux: ele transforma comandos simples em uma linha de montagem de análise de logs.",
+          "text_pt": "Conecte dois comandos usando um pipe para que a saída alimente o grep"
+        },
+        {
+          "id": "mlin_s2_2",
+          "text": "Filter failed SSH logins rapidly using grep -i on auth logs",
+          "chunk": "grep -i (filtrar texto)",
+          "scene": "🔎🛡️",
+          "scene_en": "Filter funnel extracting failed login alerts from log stream",
+          "scene_pt": "Funil de busca extraindo tentativas de login falhas de um arquivo de log",
+          "key": "grep -i",
+          "distractors": [
+            "mkdir -p",
+            "chmod +x",
+            "chown -R"
+          ],
+          "tip_pt": "grep -i ignora maiúsculas e minúsculas, perfeito para achar 'Failed password' ou 'Invalid user' em segundos.",
+          "text_pt": "Filtre rapidamente entradas de login falhadas SSH usando grep -i em logs de autenticação"
+        },
+        {
+          "id": "mlin_s2_3",
+          "text": "Monitor new security events live with tail -f on log files",
+          "chunk": "tail -f (logs ao vivo)",
+          "scene": "📡📜",
+          "scene_en": "Live scrolling log stream updating in real time on terminal",
+          "scene_pt": "Fluxo de log rolando ao vivo no terminal a cada novo evento",
+          "key": "tail -f",
+          "distractors": [
+            "head -n",
+            "touch -a",
+            "pwd -P"
+          ],
+          "tip_pt": "tail -f mantém o arquivo aberto e imprime cada nova linha assim que o serviço grava um evento.",
+          "text_pt": "Monitore novos eventos de segurança em tempo real com tail -f em arquivos de log"
+        },
+        {
+          "id": "mlin_s2_4",
+          "text": "Search the filesystem for sensitive config files using the find command",
+          "chunk": "find (localizar arquivos)",
+          "scene": "🧭📁",
+          "scene_en": "Compass radar locating matching files across directory tree",
+          "scene_pt": "Radar varrendo diretórios para localizar arquivos por nome ou permissão",
+          "key": "find",
+          "distractors": [
+            "ping",
+            "curl",
+            "echo"
+          ],
+          "tip_pt": "Exemplo clássico: find / -name '*.conf' 2>/dev/null localiza arquivos de configuração ignorando erros de permissão.",
+          "text_pt": "Procure arquivos de configuração sensíveis no sistema de arquivos usando o comando find"
+        },
+        {
+          "id": "mlin_s2_5",
+          "text": "Use double arrows >> to append findings without overwriting the report",
+          "chunk": "Redirecionamento >> (anexar)",
+          "scene": "📝➕",
+          "scene_en": "Report file appending new lines safely without erasing history",
+          "scene_pt": "Arquivo de relatório adicionando novas linhas ao final sem apagar o anterior",
+          "key": ">>",
+          "distractors": [
+            "&&",
+            "||",
+            "<<"
+          ],
+          "tip_pt": "Um único '>' sobrescreve o arquivo inteiro; dois '>>' adicionam a nova saída no final preservando o conteúdo.",
+          "text_pt": "Use duplas setas >> para anexar descobertas sem sobrescrever o relatório"
+        },
+        {
+          "id": "mlin_s2_6",
+          "text": "Redirect permission errors to /dev/null to keep find output clean",
+          "chunk": "2>/dev/null (silenciar erros)",
+          "scene": "🧹💻",
+          "scene_en": "Terminal filter discarding noisy stderr messages into null sink",
+          "scene_pt": "Filtro descartando mensagens de erro ruidosas para /dev/null",
+          "key": "/dev/null",
+          "distractors": [
+            "/etc/shadow",
+            "/var/log",
+            "/root"
+          ],
+          "tip_pt": "Em Linux, o descritor 2 é a saída de erro (stderr). Enviar 2>/dev/null limpa o terminal durante buscas no sistema.",
+          "text_pt": "Redirecione erros de permissões para /dev/null para manter a saída do find limpa"
+        }
+      ]
+    },
+    "mlin_s3": {
+      "concept_pt": "Controle acesso no Linux com princípio do menor privilégio: rwx, chmod 600/755, chown, sudo e auditoria de binários SUID.",
+      "pattern": "chmod 600 ~/.ssh/id_ed25519 | sudo -l",
+      "items": [
+        {
+          "id": "mlin_s3_1",
+          "text": "Protect private SSH keys with chmod 600 so only owner reads",
+          "chunk": "chmod 600 (chave privada segura)",
+          "scene": "🔑🔒",
+          "scene_en": "Private SSH key sealed inside owner-only padlock vault",
+          "scene_pt": "Chave privada SSH protegida com permissão exclusiva do dono (600)",
+          "key": "chmod 600",
+          "distractors": [
+            "chmod 777",
+            "chmod 666",
+            "chmod 000"
+          ],
+          "tip_pt": "600 significa leitura+escrita (4+2=6) só para o dono e zero acesso (0, 0) para grupo e outros. O SSH até recusa chaves mais abertas!",
+          "text_pt": "Proteja as chaves SSH privadas com chmod 600 para que apenas o proprietário leia"
+        },
+        {
+          "id": "mlin_s3_2",
+          "text": "Never apply chmod 777 because every local user can modify files",
+          "chunk": "Evitar chmod 777",
+          "scene": "🚨🔓",
+          "scene_en": "Wide open padlock warning against insecure world-writable permissions",
+          "scene_pt": "Alerta de segurança contra permissão 777 que libera escrita para todos",
+          "key": "chmod 777",
+          "distractors": [
+            "chmod 600",
+            "chmod 644",
+            "chmod 700"
+          ],
+          "tip_pt": "chmod 777 abre leitura, escrita e execução para qualquer usuário do sistema, criando risco imediato de adulteração.",
+          "text_pt": "Nunca aplique chmod 777 porque todo usuário local pode modificar arquivos"
+        },
+        {
+          "id": "mlin_s3_3",
+          "text": "Use sudo for single administrative tasks instead of staying logged root",
+          "chunk": "sudo (menor privilégio)",
+          "scene": "🛡️👤",
+          "scene_en": "Temporary elevated shield badge granted only for one admin command",
+          "scene_pt": "Crachá administrativo temporário ativado apenas para um comando pontual",
+          "key": "sudo",
+          "distractors": [
+            "grep",
+            "less",
+            "nano"
+          ],
+          "tip_pt": "Usar sudo registra quem executou qual comando nos logs e reduz o risco de um erro acidental destruir o sistema como root.",
+          "text_pt": "Use sudo para tarefas administrativas individuais em vez de permanecer logado como root"
+        },
+        {
+          "id": "mlin_s3_4",
+          "text": "Audit unexpected SUID binaries because they execute with owner root privileges",
+          "chunk": "Bit SUID (escalada de privilégio)",
+          "scene": "⬆️🔐",
+          "scene_en": "Special executable badge elevating process privileges to root",
+          "scene_pt": "Binário com bit SUID executando temporariamente com privilégios de root",
+          "key": "SUID",
+          "distractors": [
+            "DHCP",
+            "ICMP",
+            "CSRF"
+          ],
+          "tip_pt": "Binários com permissão SUID mal configurados são um dos vetores mais clássicos de escalada de privilégio local no Linux.",
+          "text_pt": "Audite binários SUID inesperados porque eles executam com privilégios de root do proprietário"
+        },
+        {
+          "id": "mlin_s3_5",
+          "text": "Run id to verify your current username, UID, and sudo groups",
+          "chunk": "id (grupos e UID)",
+          "scene": "🪪🐧",
+          "scene_en": "Linux user identity card displaying UID and group memberships",
+          "scene_pt": "Cartão de identidade Linux exibindo UID e grupos como sudo ou docker",
+          "key": "id",
+          "distractors": [
+            "du",
+            "wc",
+            "tr"
+          ],
+          "tip_pt": "O comando id mostra imediatamente se o usuário atual pertence a grupos privilegiados como sudo, wheel ou docker.",
+          "text_pt": "Execute o comando runid para verificar seu nome de usuário atual, UID e grupos de sudo"
+        },
+        {
+          "id": "mlin_s3_6",
+          "text": "Change file ownership safely on Linux servers using the chown command",
+          "chunk": "chown (alterar dono)",
+          "scene": "👤🔄",
+          "scene_en": "Ownership transfer badge assigning file control to a service account",
+          "scene_pt": "Transferência de propriedade de arquivo para o usuário correto do serviço",
+          "key": "chown",
+          "distractors": [
+            "chmod",
+            "curl",
+            "ping"
+          ],
+          "tip_pt": "chown usuario:grupo arquivo transfere a propriedade; chmod muda apenas as permissões de leitura/escrita/execução.",
+          "text_pt": "Mude a propriedade de arquivos de forma segura em servidores Linux usando o comando chown"
+        }
+      ]
+    },
+    "mlin_s4": {
+      "concept_pt": "Gerencie serviços com systemd, inspecione conexões com curl/ss e automatize tarefas repetitivas com scripts Bash.",
+      "pattern": "#!/usr/bin/env bash | systemctl status | curl -I",
+      "items": [
+        {
+          "id": "mlin_s4_1",
+          "text": "Start every Bash script with a shebang line like #!/usr/bin/env bash",
+          "chunk": "Shebang (#!/usr/bin/env bash)",
+          "scene": "📜⚡",
+          "scene_en": "Bash script header pointing Linux kernel to the right interpreter",
+          "scene_pt": "Cabeçalho shebang indicando ao Linux qual interpretador executa o script",
+          "key": "shebang",
+          "distractors": [
+            "firewall",
+            "symlink",
+            "kernel"
+          ],
+          "tip_pt": "A primeira linha #!/usr/bin/env bash garante que o script rode no interpretador Bash ao ser executado com ./script.sh.",
+          "text_pt": "Comece cada script Bash com uma linha shebang como #!/usr/bin/env bash"
+        },
+        {
+          "id": "mlin_s4_2",
+          "text": "Make a new Bash script executable by running chmod +x",
+          "chunk": "chmod +x (tornar executável)",
+          "scene": "▶️📜",
+          "scene_en": "Play button unlocking execution permission on a shell script",
+          "scene_pt": "Permissão de execução ativada em um script .sh para rodar direto",
+          "key": "chmod +x",
+          "distractors": [
+            "rm -f",
+            "cat -n",
+            "ls -R"
+          ],
+          "tip_pt": "Sem o bit de execução (+x), o Linux trata o arquivo .sh apenas como texto comum e recusa ./meu_script.sh.",
+          "text_pt": "Faça um novo script Bash executável executando chmod +x"
+        },
+        {
+          "id": "mlin_s4_3",
+          "text": "Check whether the SSH daemon is active using systemctl status",
+          "chunk": "systemctl status (serviços)",
+          "scene": "🟢⚙️",
+          "scene_en": "Service control switch showing active green status for SSH daemon",
+          "scene_pt": "Painel systemd exibindo serviço SSH ativo e saudável em segundo plano",
+          "key": "systemctl status",
+          "distractors": [
+            "apt remove",
+            "git clone",
+            "docker rm"
+          ],
+          "tip_pt": "systemctl controla daemons no Linux moderno: status, start, stop, restart e enable/disable na inicialização.",
+          "text_pt": "Verifique se o daemon SSH está ativo usando systemctl status"
+        },
+        {
+          "id": "mlin_s4_4",
+          "text": "Inspect HTTP security headers from the terminal using curl -I",
+          "chunk": "curl -I (cabeçalhos HTTP)",
+          "scene": "🌐🔎",
+          "scene_en": "HTTP inspector fetching server response headers from command line",
+          "scene_pt": "Inspeção de cabeçalhos HTTP de resposta diretamente pelo terminal",
+          "key": "curl -I",
+          "distractors": [
+            "ls -a",
+            "ps -ef",
+            "tar -xzf"
+          ],
+          "tip_pt": "curl -I faz uma requisição HEAD e mostra rapidamente cabeçalhos como Server, Strict-Transport-Security e Content-Security-Policy.",
+          "text_pt": "Inspeção de cabeçalhos de segurança HTTP no terminal usando curl -I"
+        },
+        {
+          "id": "mlin_s4_5",
+          "text": "Update package lists and apply security patches using apt update",
+          "chunk": "apt update && apt upgrade",
+          "scene": "📦🛡️",
+          "scene_en": "Security patch shield updating Ubuntu packages from official repos",
+          "scene_pt": "Atualização de pacotes oficiais aplicando correções de segurança no Ubuntu",
+          "key": "apt update",
+          "distractors": [
+            "pip freeze",
+            "git pull",
+            "ss -l"
+          ],
+          "tip_pt": "Manter pacotes atualizados fecha vulnerabilidades conhecidas (CVEs) antes que invasores consigam explorá-las.",
+          "text_pt": "Atualize as listas de pacotes e aplique correções de segurança usando apt update"
+        },
+        {
+          "id": "mlin_s4_6",
+          "text": "Terminate a hung or rogue process cleanly using its PID with kill",
+          "chunk": "kill <PID> (encerrar processo)",
+          "scene": "🛑⚙️",
+          "scene_en": "Stop switch terminating a rogue process by its process ID",
+          "scene_pt": "Botão de parada encerrando um processo travado ou malicioso pelo PID",
+          "key": "kill",
+          "distractors": [
+            "echo",
+            "pwd",
+            "touch"
+          ],
+          "tip_pt": "Primeiro ache o PID com ps aux ou pgrep; depois use kill <PID> (SIGTERM) ou kill -9 <PID> em último caso.",
+          "text_pt": "Termine um processo travado ou errante limpiamente usando seu PID com o comando kill"
+        }
+      ]
+    }
+  }
+}

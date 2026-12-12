@@ -1,0 +1,312 @@
+{
+  "module_id": "mod3",
+  "title": "Python, RAG e Engenharia de IA",
+  "stages": {
+    "m3_s1": {
+      "concept_pt": "Isole dependências Python com ambientes virtuais (.venv), pyproject.toml e uv sync para ambientes reproduzíveis e seguros.",
+      "pattern": "uv sync | pyproject.toml | .venv isolado",
+      "items": [
+        {
+          "id": "m3_s1_1",
+          "text": "Isolate project dependencies inside a dedicated .venv virtual environment",
+          "chunk": "Ambiente virtual (.venv)",
+          "scene": "📦🐍",
+          "scene_en": "Isolated Python toolbox container keeping project packages separate",
+          "scene_pt": "Caixa isolada .venv mantendo pacotes Python separados por projeto",
+          "key": ".venv",
+          "distractors": [
+            "/etc",
+            ".git",
+            "/var"
+          ],
+          "tip_pt": "Um .venv evita conflito de versões entre ferramentas de segurança e mantém o Python global do sistema limpo.",
+          "text_pt": "Isolare as dependências do projeto dentro de um ambiente virtual dedicado .venv"
+        },
+        {
+          "id": "m3_s1_2",
+          "text": "Run uv sync to recreate exact pinned dependencies from uv.lock",
+          "chunk": "uv sync (dependências fixadas)",
+          "scene": "⚡🔒",
+          "scene_en": "Fast package sync matching exact cryptographic lockfile versions",
+          "scene_pt": "Sincronização rápida instalando exatamente as versões travadas no lockfile",
+          "key": "uv sync",
+          "distractors": [
+            "git push",
+            "rm -rf",
+            "ping -c 4"
+          ],
+          "tip_pt": "Usar um lockfile (uv.lock) protege a cadeia de suprimentos garantindo builds idênticos e auditáveis.",
+          "text_pt": "Execute uv sync para reconstruir exatamente as dependências fixadas a partir de uv.lock"
+        },
+        {
+          "id": "m3_s1_3",
+          "text": "Declare project metadata and required libraries inside pyproject.toml",
+          "chunk": "pyproject.toml (manifesto Python)",
+          "scene": "📄🐍",
+          "scene_en": "Structured Python manifest listing package names and versions",
+          "scene_pt": "Manifesto pyproject.toml declarando bibliotecas e versões do projeto",
+          "key": "pyproject.toml",
+          "distractors": [
+            "hosts.txt",
+            "shadow.conf",
+            "syslog.log"
+          ],
+          "tip_pt": "pyproject.toml é o padrão moderno do Python para gerenciar dependências, scripts e metadados em um só lugar.",
+          "text_pt": "Declarar metadados do projeto e bibliotecas necessárias dentro de pyproject.toml"
+        },
+        {
+          "id": "m3_s1_4",
+          "text": "Verify package names carefully to avoid typosquatting supply chain attacks",
+          "chunk": "Defesa contra Typosquatting",
+          "scene": "🕵️📦",
+          "scene_en": "Security inspector catching a misspelled malicious package name",
+          "scene_pt": "Inspetor detectando pacote malicioso com nome parecido (typosquatting)",
+          "key": "typosquatting",
+          "distractors": [
+            "virtualization",
+            "load balancing",
+            "compression"
+          ],
+          "tip_pt": "Atacantes publicam pacotes com erros de digitação (ex.: requesst) para executar código malicioso na instalação.",
+          "text_pt": "Verifique cuidadosamente os nomes dos pacotes para evitar ataques de squatting de fornecimento devido a erros de digitação"
+        },
+        {
+          "id": "m3_s1_5",
+          "text": "FastAPI exposes typed endpoints and streams AI tokens via SSE",
+          "chunk": "FastAPI + SSE streaming",
+          "scene": "🚀📡",
+          "scene_en": "High-speed API server streaming real-time events to browser UI",
+          "scene_pt": "Servidor FastAPI transmitindo tokens em tempo real via Server-Sent Events",
+          "key": "FastAPI",
+          "distractors": [
+            "Wireshark",
+            "Nmap",
+            "Systemd"
+          ],
+          "tip_pt": "FastAPI valida payloads automaticamente com Pydantic, reduzindo bugs de entrada malformada em APIs.",
+          "text_pt": "FastAPI expõe pontos finais tipados e transmite tokens de IA via SSE"
+        },
+        {
+          "id": "m3_s1_6",
+          "text": "Validate all user inputs with Pydantic models on API boundaries",
+          "chunk": "Validação de entrada (Pydantic)",
+          "scene": "🛡️📋",
+          "scene_en": "Input schema gate rejecting malformed JSON payloads at API edge",
+          "scene_pt": "Portão de validação barrando payloads malformados na entrada da API",
+          "key": "Pydantic",
+          "distractors": [
+            "Telnet",
+            "ICMP",
+            "BIOS"
+          ],
+          "tip_pt": "Validar tipos e limites na borda da API é uma das primeiras regras de desenvolvimento seguro (AppSec).",
+          "text_pt": "Validar todos os inputs do usuário com modelos Pydantic nas fronteiras da API"
+        }
+      ]
+    },
+    "m3_s2": {
+      "concept_pt": "Domine o pipeline RAG: Chunking, Embeddings, ChromaDB e injeção de fontes oficiais (NIST/MITRE/OWASP) para reduzir alucinações.",
+      "pattern": "PDF -> Chunking -> Embeddings -> ChromaDB -> Prompt",
+      "items": [
+        {
+          "id": "m3_s2_1",
+          "text": "RAG retrieves trusted document chunks before generating an AI answer",
+          "chunk": "RAG (busca em fontes oficiais)",
+          "scene": "📚🧠",
+          "scene_en": "AI engine consulting verified security manuals before answering",
+          "scene_pt": "Motor de IA consultando manuais oficiais NIST e OWASP antes de responder",
+          "key": "RAG",
+          "distractors": [
+            "DoS",
+            "ARP",
+            "NAT"
+          ],
+          "tip_pt": "Retrieval-Augmented Generation ancora o modelo nos seus PDFs oficiais, reduzindo drasticamente alucinações técnicas.",
+          "text_pt": "RAG recupera trechos de documentos confiáveis antes de gerar uma resposta de IA"
+        },
+        {
+          "id": "m3_s2_2",
+          "text": "Split large security PDFs into overlapping blocks through smart chunking",
+          "chunk": "Chunking com overlap",
+          "scene": "✂️📄",
+          "scene_en": "Document cutter dividing a thick manual into overlapping index cards",
+          "scene_pt": "Divisão de PDFs extensos em blocos sobrepostos para busca precisa",
+          "key": "chunking",
+          "distractors": [
+            "spoofing",
+            "phishing",
+            "fuzzing"
+          ],
+          "tip_pt": "A sobreposição (overlap de ~150 caracteres) impede que uma frase importante seja cortada ao meio entre dois trechos.",
+          "text_pt": "Dividir grandes PDFs de segurança em blocos superpostos através de chunking inteligente"
+        },
+        {
+          "id": "m3_s2_3",
+          "text": "Embeddings convert security text into numeric vectors capturing semantic meaning",
+          "chunk": "Embeddings (vetores semânticos)",
+          "scene": "🔢🧭",
+          "scene_en": "Vector coordinate map grouping related cybersecurity concepts together",
+          "scene_pt": "Mapa vetorial agrupando conceitos de segurança por proximidade de significado",
+          "key": "Embeddings",
+          "distractors": [
+            "Firewalls",
+            "Rootkits",
+            "Cookies"
+          ],
+          "tip_pt": "Com embeddings, buscar 'invasão em banco de dados' encontra trechos sobre 'SQL Injection' mesmo sem palavras idênticas.",
+          "text_pt": "Inserções convertem texto de segurança em vetores numéricos que capturam o significado semântico"
+        },
+        {
+          "id": "m3_s2_4",
+          "text": "ChromaDB stores document vectors locally for fast similarity search",
+          "chunk": "ChromaDB (banco vetorial local)",
+          "scene": "🗄️⚡",
+          "scene_en": "Local vector database retrieving top matching security excerpts",
+          "scene_pt": "Banco vetorial local ChromaDB recuperando os trechos mais relevantes",
+          "key": "ChromaDB",
+          "distractors": [
+            "iptables",
+            "OpenSSH",
+            "Wireshark"
+          ],
+          "tip_pt": "Tudo fica salvo na pasta .chroma_db do seu PC, mantendo privacidade total dos seus documentos de estudo.",
+          "text_pt": "ChromaDB armazena vetores de documentos localmente para buscas de similaridade rápida"
+        },
+        {
+          "id": "m3_s2_5",
+          "text": "Filter retrieved chunks by team metadata such as blueteam or redteam",
+          "chunk": "Filtro de metadados no RAG",
+          "scene": "🏷️🔎",
+          "scene_en": "Metadata tag filter narrowing search strictly to Blue Team guides",
+          "scene_pt": "Filtro por metadados restringindo a busca a guias de Blue Team ou Red Team",
+          "key": "metadata",
+          "distractors": [
+            "malware",
+            "botnet",
+            "keylog"
+          ],
+          "tip_pt": "Filtrar por metadados aumenta a precisão das respostas quando você estuda um domínio específico.",
+          "text_pt": "Filtrar trechos recuperados por metadados do time, como blueteam ou redteam"
+        },
+        {
+          "id": "m3_s2_6",
+          "text": "Always cite retrieved source files so analysts can verify every claim",
+          "chunk": "Rastreabilidade de fontes",
+          "scene": "📌✅",
+          "scene_en": "Verified response linking back to exact official NIST reference page",
+          "scene_pt": "Resposta citando o arquivo exato da base para auditoria do analista",
+          "key": "cite",
+          "distractors": [
+            "hide",
+            "delete",
+            "scramble"
+          ],
+          "tip_pt": "Em cibersegurança, nunca confie cegamente na IA: sempre valide comandos e regras na fonte oficial citada.",
+          "text_pt": "Sempre citar arquivos de origem recuperados para que os analistas possam verificar cada afirmação"
+        }
+      ]
+    },
+    "m3_s3": {
+      "concept_pt": "Crie scripts Python práticos integrados ao Ollama para triagem automatizada de logs suspeitos e detecção de anomalias.",
+      "pattern": "Python + regex/parsing + Ollama -> triagem de logs",
+      "items": [
+        {
+          "id": "m3_s3_1",
+          "text": "Parse authentication logs in Python to count repeated failed IP addresses",
+          "chunk": "Parsing de logs em Python",
+          "scene": "🐍📜",
+          "scene_en": "Python script counting repeated failed logins per source IP",
+          "scene_pt": "Script Python agrupando e contando falhas de login por endereço IP",
+          "key": "Parse",
+          "distractors": [
+            "Encrypt",
+            "Format",
+            "Reboot"
+          ],
+          "tip_pt": "Um script simples com Counter e regex já identifica ataques de força bruta antes mesmo de chamar o LLM.",
+          "text_pt": "Analise logs de autenticação em Python para contar endereços IP repetidos com falhas"
+        },
+        {
+          "id": "m3_s3_2",
+          "text": "Sanitize untrusted log lines before sending them inside an LLM prompt",
+          "chunk": "Sanitização antes do LLM",
+          "scene": "🧼🛡️",
+          "scene_en": "Filter gate cleaning untrusted log strings before AI analysis",
+          "scene_pt": "Filtro higienizando linhas de log externas antes de enviar ao modelo",
+          "key": "Sanitize",
+          "distractors": [
+            "Execute",
+            "Broadcast",
+            "Bypass"
+          ],
+          "tip_pt": "Um atacante pode injetar instruções maliciosas no User-Agent do log (Indirect Prompt Injection) se você não delimitar os dados.",
+          "text_pt": "Sanitize linhas de log não confiáveis antes de enviá-las dentro de um prompt de LLM"
+        },
+        {
+          "id": "m3_s3_3",
+          "text": "Use regex patterns to extract IPv4 addresses and timestamps reliably",
+          "chunk": "Regex para extrair IoCs",
+          "scene": "🔎🔢",
+          "scene_en": "Pattern matcher highlighting IP addresses and timestamps in logs",
+          "scene_pt": "Expressão regular destacando IPs e horários em meio a logs extensos",
+          "key": "regex",
+          "distractors": [
+            "bios",
+            "vlan",
+            "hdmi"
+          ],
+          "tip_pt": "Expressões regulares (módulo re do Python) extraem IPs, hashes e URLs suspeitas de forma determinística.",
+          "text_pt": "Use padrões de regex para extrair endereços IPv4 e timestamps de forma confiável"
+        },
+        {
+          "id": "m3_s3_4",
+          "text": "Request structured JSON output from Ollama for automated SOC alerts",
+          "chunk": "Saída JSON estruturada",
+          "scene": "🧩📊",
+          "scene_en": "Structured JSON alert card with severity level and recommended action",
+          "scene_pt": "Alerta em JSON estruturado com severidade e ação recomendada para o SOC",
+          "key": "JSON",
+          "distractors": [
+            "MP3",
+            "BMP",
+            "EXE"
+          ],
+          "tip_pt": "Passar format='json' no Ollama permite integrar a análise da IA diretamente em pipelines, dashboards e tickets.",
+          "text_pt": "Requeria saída estruturada em JSON do Ollama para alertas automatizados do SOC"
+        },
+        {
+          "id": "m3_s3_5",
+          "text": "Redact personal emails and passwords before sharing logs with any tool",
+          "chunk": "Mascaramento de PII/segredos",
+          "scene": "🕶️🔒",
+          "scene_en": "Privacy mask hiding sensitive passwords and emails in log lines",
+          "scene_pt": "Máscara de privacidade ocultando senhas e e-mails antes da análise",
+          "key": "Redact",
+          "distractors": [
+            "Publish",
+            "Export",
+            "Mirror"
+          ],
+          "tip_pt": "Mesmo rodando localmente, mascarar credenciais e dados pessoais (LGPD/PII) é um hábito obrigatório em SecOps.",
+          "text_pt": "Exclua e-mails pessoais e senhas antes de compartilhar logs com qualquer ferramenta"
+        },
+        {
+          "id": "m3_s3_6",
+          "text": "Log script errors with timestamps to maintain an auditable incident trail",
+          "chunk": "Trilha de auditoria (logging)",
+          "scene": "⏱️📋",
+          "scene_en": "Timestamped audit log recording every automated triage step",
+          "scene_pt": "Registro com carimbo de data/hora documentando cada etapa da triagem",
+          "key": "timestamps",
+          "distractors": [
+            "wallpapers",
+            "shortcuts",
+            "emojis"
+          ],
+          "tip_pt": "Em resposta a incidentes, a linha do tempo exata (UTC/ISO-8601) é essencial para correlacionar eventos.",
+          "text_pt": "Registre erros de script com timestamps para manter uma trilha auditável de incidentes"
+        }
+      ]
+    }
+  }
+}

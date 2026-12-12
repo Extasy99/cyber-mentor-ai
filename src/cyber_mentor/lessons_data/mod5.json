@@ -1,0 +1,312 @@
+{
+  "module_id": "mod5",
+  "title": "Red Team Ético & Laboratórios Isolados",
+  "stages": {
+    "m5_s1": {
+      "concept_pt": "Compreenda as vulnerabilidades web críticas do OWASP Top 10 (SQLi, XSS, IDOR, CSRF) e suas correções no código em lab Docker isolado.",
+      "pattern": "Parameterized Queries (SQLi) | Output Encoding (XSS) | AuthZ (IDOR)",
+      "items": [
+        {
+          "id": "m5_s1_1",
+          "text": "Prevent SQL Injection by using parameterized queries instead of string concatenation",
+          "chunk": "Defesa contra SQLi (Parameterized Queries)",
+          "scene": "🗄️🛡️",
+          "scene_en": "Database shield separating safe query template from user input",
+          "scene_pt": "Escudo de banco de dados separando o comando SQL dos dados do usuário",
+          "key": "parameterized queries",
+          "distractors": [
+            "inline styles",
+            "plain cookies",
+            "raw strings"
+          ],
+          "tip_pt": "Consultas parametrizadas (prepared statements) tratam a entrada do usuário estritamente como dado, nunca como código SQL.",
+          "text_pt": "Previna a Injeção SQL usando consultas parametrizadas em vez de concatenação de strings"
+        },
+        {
+          "id": "m5_s1_2",
+          "text": "Mitigate Cross-Site Scripting using contextual output encoding and strict CSP",
+          "chunk": "Defesa contra XSS (Encoding + CSP)",
+          "scene": "🌐🛡️",
+          "scene_en": "Browser shield neutralizing untrusted script tags with Content Security Policy",
+          "scene_pt": "Escudo no navegador neutralizando scripts maliciosos com encoding e CSP",
+          "key": "output encoding",
+          "distractors": [
+            "port mirroring",
+            "mac filtering",
+            "disk caching"
+          ],
+          "tip_pt": "Escapar corretamente caracteres especiais na saída + cabeçalho Content-Security-Policy (CSP) bloqueia a execução de XSS.",
+          "text_pt": "Mitigue o Cross-Site Scripting usando codificação contextual e uma política de conteúdo seguro rígida"
+        },
+        {
+          "id": "m5_s1_3",
+          "text": "Stop IDOR flaws by verifying resource ownership on every backend request",
+          "chunk": "Defesa contra IDOR / Broken Access Control",
+          "scene": "🪪🔒",
+          "scene_en": "Backend authorization gate verifying user ID matches requested record",
+          "scene_pt": "Portão no servidor verificando se o usuário autenticado é dono do recurso",
+          "key": "IDOR",
+          "distractors": [
+            "DNS",
+            "NTP",
+            "ARP"
+          ],
+          "tip_pt": "Broken Access Control (como IDOR, trocar /invoice/101 por /invoice/102) é o #1 do OWASP Top 10: sempre valide permissão no servidor!",
+          "text_pt": "Impida falhas de IDOR verificando a propriedade do recurso em cada solicitação backend"
+        },
+        {
+          "id": "m5_s1_4",
+          "text": "Protect state-changing web forms against CSRF using SameSite cookies and tokens",
+          "chunk": "Defesa contra CSRF (SameSite + Token)",
+          "scene": "🎟️🛡️",
+          "scene_en": "Anti-CSRF token verifying legitimate form submission origin",
+          "scene_pt": "Token anti-CSRF e cookie SameSite validando a origem legítima da requisição",
+          "key": "CSRF",
+          "distractors": [
+            "ICMP",
+            "SMTP",
+            "DHCP"
+          ],
+          "tip_pt": "Tokens anti-CSRF imprevisíveis combinados com cookies SameSite=Lax/Strict impedem que sites terceiros forjem ações da vítima.",
+          "text_pt": "Protetor formulários web que alteram o estado contra CSRF usando cookies SameSite e tokens"
+        },
+        {
+          "id": "m5_s1_5",
+          "text": "Bind local Juice Shop Docker labs strictly to 127.0.0.1 for safety",
+          "chunk": "Docker Lab preso em 127.0.0.1",
+          "scene": "🐳🔒",
+          "scene_en": "Docker container sandbox locked exclusively to localhost loopback",
+          "scene_pt": "Container Docker do laboratório restrito apenas ao localhost (127.0.0.1)",
+          "key": "127.0.0.1",
+          "distractors": [
+            "0.0.0.0",
+            "192.168.0.1",
+            "10.0.0.1"
+          ],
+          "tip_pt": "Publicar -p 127.0.0.1:3000:3000 impede que uma aplicação propositalmente vulnerável fique exposta na sua rede Wi-Fi.",
+          "text_pt": "Vincule os laboratórios Docker do Juice Shop localmente estritamente a 127.0.0.1 para segurança"
+        },
+        {
+          "id": "m5_s1_6",
+          "text": "Hash user passwords with Argon2 or bcrypt instead of fast MD5",
+          "chunk": "Hash seguro (Argon2 / bcrypt)",
+          "scene": "🔐🧂",
+          "scene_en": "Cryptographic vault sealing salted password hashes with Argon2",
+          "scene_pt": "Cofre criptográfico protegendo senhas com salt e Argon2/bcrypt",
+          "key": "Argon2",
+          "distractors": [
+            "Base64",
+            "ROT13",
+            "Plaintext"
+          ],
+          "tip_pt": "Base64 não é criptografia e MD5 é quebrado em segundos; use sempre algoritmos lentos com salt como Argon2id ou bcrypt.",
+          "text_pt": "Hash as senhas dos usuários com Argon2 ou bcrypt em vez de MD5 rápido"
+        }
+      ]
+    },
+    "m5_s2": {
+      "concept_pt": "Siga a metodologia ética de testes técnicos (NIST SP 800-115 e OWASP WSTG): escopo autorizado, reconhecimento, validação e relatório.",
+      "pattern": "Escopo Autorizado -> Recon -> Validação -> Relatório com Correção",
+      "items": [
+        {
+          "id": "m5_s2_1",
+          "text": "Always obtain written authorization and clear scope before any security test",
+          "chunk": "Autorização formal e escopo",
+          "scene": "📜✍️",
+          "scene_en": "Signed scope agreement defining authorized target systems legally",
+          "scene_pt": "Termo de escopo assinado definindo os alvos legalmente autorizados",
+          "key": "authorization",
+          "distractors": [
+            "guessing",
+            "broadcast",
+            "evasion"
+          ],
+          "tip_pt": "Sem autorização formal por escrito (Rules of Engagement), testar sistemas de terceiros é crime, não pentest ético.",
+          "text_pt": "Obtenha sempre autorização escrita e um escopo claro antes de qualquer teste de segurança"
+        },
+        {
+          "id": "m5_s2_2",
+          "text": "Map exposed services and versions responsibly during authorized Nmap discovery",
+          "chunk": "Nmap (descoberta autorizada)",
+          "scene": "📡🗺️",
+          "scene_en": "Network scanner mapping authorized lab hosts and open service banners",
+          "scene_pt": "Mapa de serviços abertos em um laboratório autorizado de segurança",
+          "key": "Nmap",
+          "distractors": [
+            "Excel",
+            "FFmpeg",
+            "Blender"
+          ],
+          "tip_pt": "No laboratório autorizado, entender quais serviços estão expostos ajuda tanto o Red Team quanto o Blue Team a reduzir a superfície de ataque.",
+          "text_pt": "Mapa serviços expostos e versões de forma responsável durante a descoberta Nmap autorizada"
+        },
+        {
+          "id": "m5_s2_3",
+          "text": "Inspect HTTP requests and responses safely using Burp Suite proxy",
+          "chunk": "Burp Suite (proxy de inspeção HTTP)",
+          "scene": "🔎🌐",
+          "scene_en": "HTTP proxy lens inspecting request headers and response codes",
+          "scene_pt": "Proxy de inspeção analisando cabeçalhos e respostas HTTP no laboratório",
+          "key": "Burp Suite",
+          "distractors": [
+            "VLC Player",
+            "Paint",
+            "WinRAR"
+          ],
+          "tip_pt": "O Burp Suite intercepta o tráfego entre seu navegador e o lab local (Juice Shop) para estudar cabeçalhos, cookies e controles de acesso.",
+          "text_pt": "Inspeção solicitações HTTP e respostas usando o proxy Burp Suite de forma segura"
+        },
+        {
+          "id": "m5_s2_4",
+          "text": "Use OWASP WSTG checklists to ensure systematic web application testing coverage",
+          "chunk": "OWASP WSTG (metodologia web)",
+          "scene": "✅📋",
+          "scene_en": "Structured security testing checklist covering authentication and session controls",
+          "scene_pt": "Checklist estruturado do OWASP WSTG cobrindo autenticação e sessões",
+          "key": "OWASP WSTG",
+          "distractors": [
+            "HTML5 Spec",
+            "CSS Grid",
+            "SVG Path"
+          ],
+          "tip_pt": "O Web Security Testing Guide (WSTG) garante cobertura metódica em vez de testes aleatórios.",
+          "text_pt": "Use checklists OWASP WSTG para garantir cobertura sistemática de testes de aplicativos web"
+        },
+        {
+          "id": "m5_s2_5",
+          "text": "Prioritize vulnerabilities in reports by business impact and clear remediation steps",
+          "chunk": "Relatório executivo e técnico",
+          "scene": "📊🛡️",
+          "scene_en": "Pentest report highlighting risk severity and concrete code remediation",
+          "scene_pt": "Relatório técnico priorizando impacto no negócio e passos de correção",
+          "key": "remediation",
+          "distractors": [
+            "obfuscation",
+            "exfiltration",
+            "disruption"
+          ],
+          "tip_pt": "O valor real de um pentest está em entregar recomendações claras que o time de desenvolvimento consiga corrigir rapidamente.",
+          "text_pt": "Priorize vulnerabilidades em relatórios por impacto de negócios e passos claros de correção"
+        },
+        {
+          "id": "m5_s2_6",
+          "text": "Retest patched findings to confirm vulnerabilities are genuinely closed in production",
+          "chunk": "Reteste de validação",
+          "scene": "🔄✅",
+          "scene_en": "Verification checkmark confirming a patched security flaw is closed",
+          "scene_pt": "Verificação de reteste confirmando que a vulnerabilidade foi corrigida",
+          "key": "Retest",
+          "distractors": [
+            "Ignore",
+            "Skip",
+            "Delay"
+          ],
+          "tip_pt": "Uma correção mal aplicada pode manter a falha aberta; o reteste formal fecha o ciclo de gestão de vulnerabilidades.",
+          "text_pt": "Reteste achados corrigidos para confirmar que as vulnerabilidades foram realmente fechadas em produção"
+        }
+      ]
+    },
+    "m5_s3": {
+      "concept_pt": "Construa laboratórios 100% isolados com VMware/Hyper-V, rede Host-Only vs NAT, Snapshots limpos e Windows Sandbox.",
+      "pattern": "Host-Only (isolamento total) | Snapshot limpo | Windows Sandbox",
+      "items": [
+        {
+          "id": "m5_s3_1",
+          "text": "Use Host-Only networking to isolate vulnerable lab VMs from your home LAN",
+          "chunk": "Rede Host-Only (isolamento)",
+          "scene": "🧱💻",
+          "scene_en": "Virtual machines isolated inside a sealed Host-Only network bubble",
+          "scene_pt": "VMs de laboratório isoladas em rede Host-Only sem tocar a rede doméstica",
+          "key": "Host-Only",
+          "distractors": [
+            "Bridged",
+            "Public Wi-Fi",
+            "DMZ Open"
+          ],
+          "tip_pt": "Em Host-Only, as VMs conversam apenas entre si e com o host, sem exposição alguma para outros aparelhos da sua casa.",
+          "text_pt": "Use networking isolado de host para isolar máquinas virtuais (VMs) vulneráveis do seu LAN doméstico"
+        },
+        {
+          "id": "m5_s3_2",
+          "text": "Avoid Bridged networking for vulnerable VMs because it exposes them on LAN",
+          "chunk": "Evitar Bridged em VMs vulneráveis",
+          "scene": "⚠️🌐",
+          "scene_en": "Warning sign over exposed Bridged adapter connected to home router",
+          "scene_pt": "Alerta contra modo Bridged que expõe a VM vulnerável na rede Wi-Fi",
+          "key": "Bridged",
+          "distractors": [
+            "Host-Only",
+            "Internal",
+            "Air-Gap"
+          ],
+          "tip_pt": "O modo Bridged dá à VM um IP real no seu roteador doméstico — nunca use em máquinas intencionalmente vulneráveis.",
+          "text_pt": "Evite o uso de networking em modo bridge para VMs vulneráveis, pois expõe-as na rede LAN"
+        },
+        {
+          "id": "m5_s3_3",
+          "text": "Take a clean VM snapshot before installing tools or testing configurations",
+          "chunk": "Snapshot limpo (checkpoint)",
+          "scene": "📸🔄",
+          "scene_en": "Camera checkpoint saving a clean virtual machine state for instant rollback",
+          "scene_pt": "Snapshot salvando o estado limpo da VM para restauração instantânea",
+          "key": "snapshot",
+          "distractors": [
+            "screenshot",
+            "wallpaper",
+            "bookmark"
+          ],
+          "tip_pt": "Se uma configuração quebrar ou o lab ficar bagunçado, restaurar o snapshot devolve a VM perfeita em segundos.",
+          "text_pt": "Faça um snapshot de VMs limpas antes de instalar ferramentas ou testar configurações"
+        },
+        {
+          "id": "m5_s3_4",
+          "text": "Inspect suspicious attachments safely inside a disposable Windows Sandbox session",
+          "chunk": "Windows Sandbox (descartável)",
+          "scene": "🧪🪟",
+          "scene_en": "Disposable glass containment chamber evaporating cleanly after closing",
+          "scene_pt": "Ambiente descartável Windows Sandbox que zera tudo ao ser fechado",
+          "key": "Windows Sandbox",
+          "distractors": [
+            "Startup Folder",
+            "Admin Share",
+            "System32"
+          ],
+          "tip_pt": "O Windows Sandbox cria um Windows leve e isolado que é completamente destruído assim que você fecha a janela.",
+          "text_pt": "Inspeção de anexos suspeitos dentro de uma sessão de Sandbox Windows descartável de forma segura"
+        },
+        {
+          "id": "m5_s3_5",
+          "text": "Use NAT mode when a VM only needs outbound internet for updates",
+          "chunk": "Rede NAT (saída protegida)",
+          "scene": "🛡️➡️",
+          "scene_en": "One-way NAT gateway allowing outbound package updates safely",
+          "scene_pt": "Gateway NAT permitindo atualizações de saída sem expor portas de entrada",
+          "key": "NAT",
+          "distractors": [
+            "Telnet",
+            "SNMP",
+            "FTP"
+          ],
+          "tip_pt": "NAT permite baixar pacotes com apt update mantendo a VM escondida atrás do endereço do host.",
+          "text_pt": "Use o modo NAT quando a VM precisar apenas de acesso à internet externa para atualizações"
+        },
+        {
+          "id": "m5_s3_6",
+          "text": "Disable shared folders and clipboard when analyzing untrusted files in VMs",
+          "chunk": "Hardening de VM de análise",
+          "scene": "✂️🔒",
+          "scene_en": "Severed link between host clipboard and isolated analysis VM",
+          "scene_pt": "Desativação de pastas compartilhadas e clipboard isolando a VM do host",
+          "key": "shared folders",
+          "distractors": [
+            "dark theme",
+            "screen zoom",
+            "audio mute"
+          ],
+          "tip_pt": "Desligar pastas compartilhadas e copiar/colar reduz drasticamente o risco de um arquivo malicioso alcançar o sistema principal.",
+          "text_pt": "Desabilite pastas compartilhadas e clipboard quando analisar arquivos não confiáveis em VMs"
+        }
+      ]
+    }
+  }
+}

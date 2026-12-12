@@ -1,0 +1,312 @@
+{
+  "module_id": "mod6",
+  "title": "Segurança de IA & Apresentação Profissional",
+  "stages": {
+    "m6_s1": {
+      "concept_pt": "Proteja aplicações de IA e pipelines RAG contra o OWASP Top 10 for LLM Applications (LLM01 Prompt Injection, vazamento de dados e output inseguro).",
+      "pattern": "LLM01 Prompt Injection -> Delimitação + Menor Privilégio + Validação",
+      "items": [
+        {
+          "id": "m6_s1_1",
+          "text": "LLM01 Prompt Injection tries to override system instructions using crafted input",
+          "chunk": "LLM01: Prompt Injection",
+          "scene": "🧠🚨",
+          "scene_en": "AI instruction shield blocking a malicious prompt override attempt",
+          "scene_pt": "Escudo de instruções bloqueando tentativa de Prompt Injection no LLM",
+          "key": "Prompt Injection",
+          "distractors": [
+            "Load Balancing",
+            "DNS Caching",
+            "GPU Scaling"
+          ],
+          "tip_pt": "Prompt Injection (LLM01) pode ser direto (no chat) ou indireto (escondido em um PDF ou página web lida pelo RAG).",
+          "text_pt": "A injecção de prompt LLM01 tenta sobrecarregar instruções do sistema usando entrada bem-craftada"
+        },
+        {
+          "id": "m6_s1_2",
+          "text": "Never place raw API secrets inside system prompts because models leak them",
+          "chunk": "LLM02: Vazamento de dados sensíveis",
+          "scene": "🔑🚫",
+          "scene_en": "Vault keeping secret API keys completely outside LLM prompt memory",
+          "scene_pt": "Cofre mantendo chaves secretas fora do prompt de sistema do modelo",
+          "key": "system prompts",
+          "distractors": [
+            "unit tests",
+            "css files",
+            "svg icons"
+          ],
+          "tip_pt": "Trate o prompt de sistema como potencialmente recuperável; segredos devem ficar apenas no código backend, nunca no contexto do LLM.",
+          "text_pt": "Nunca coloque segredos de API crus dentro de prompts do sistema porque os modelos podem vazá-los"
+        },
+        {
+          "id": "m6_s1_3",
+          "text": "Validate and sanitize LLM output before rendering HTML or running commands",
+          "chunk": "LLM05: Tratamento inseguro de saída",
+          "scene": "🧼🤖",
+          "scene_en": "Output sanitizer filtering AI responses before reaching web browser",
+          "scene_pt": "Filtro higienizando a saída do LLM antes de renderizar HTML no navegador",
+          "key": "LLM output",
+          "distractors": [
+            "BIOS clock",
+            "RAM speed",
+            "USB port"
+          ],
+          "tip_pt": "Sempre trate a resposta do modelo como dado não confiável: faça escape HTML para evitar XSS e nunca execute comandos sem validação.",
+          "text_pt": "Valida e sanitiza a saída do LLM antes de renderizar HTML ou executar comandos"
+        },
+        {
+          "id": "m6_s1_4",
+          "text": "Limit AI agent tools with least privilege to prevent Excessive Agency",
+          "chunk": "LLM06: Agência Excessiva (Excessive Agency)",
+          "scene": "🤖🔒",
+          "scene_en": "AI agent locked to read-only tools with human approval gate",
+          "scene_pt": "Agente de IA restrito a ferramentas de leitura com aprovação humana",
+          "key": "Excessive Agency",
+          "distractors": [
+            "Zero Latency",
+            "High Contrast",
+            "Fast Boot"
+          ],
+          "tip_pt": "Conceder permissão de escrita ou deleção irrestrita a um agente amplifica qualquer erro ou Prompt Injection.",
+          "text_pt": "Limite as ferramentas de agentes de IA com privilégios mínimos para prevenir a excessiva agência"
+        },
+        {
+          "id": "m6_s1_5",
+          "text": "Protect RAG knowledge bases against data poisoning by vetting uploaded documents",
+          "chunk": "Defesa contra Data Poisoning no RAG",
+          "scene": "📚🛡️",
+          "scene_en": "Document scanner vetting files before indexing into vector database",
+          "scene_pt": "Verificação de integridade antes de indexar documentos no banco vetorial",
+          "key": "data poisoning",
+          "distractors": [
+            "dark theming",
+            "font loading",
+            "port binding"
+          ],
+          "tip_pt": "Se documentos maliciosos forem indexados no RAG, podem induzir o modelo a dar respostas falsas ou instruções inseguras.",
+          "text_pt": "Proteja as bases de conhecimento RAG contra avenças de dados verificando documentos carregados"
+        },
+        {
+          "id": "m6_s1_6",
+          "text": "Apply rate limiting and token budgets to prevent AI denial of wallet",
+          "chunk": "Rate Limiting & Orçamento de Tokens",
+          "scene": "⏱️🛡️",
+          "scene_en": "Traffic throttle meter controlling LLM request rates and token limits",
+          "scene_pt": "Limitador de taxa controlando requisições e consumo de tokens da API",
+          "key": "rate limiting",
+          "distractors": [
+            "port knocking",
+            "arp caching",
+            "dns flushing"
+          ],
+          "tip_pt": "Limitar requisições e tamanho máximo de contexto protege sua GPU local (ou conta cloud) contra abuso e exaustão de recursos.",
+          "text_pt": "Aplicar limites de taxa e orçamentos de tokens para prevenir a negação de serviço por parte do AI"
+        }
+      ]
+    },
+    "m6_s2": {
+      "concept_pt": "Comunique decisões técnicas com clareza em entrevistas de Cibersegurança e IA usando o método STAR e explicações arquiteturais.",
+      "pattern": "Contexto -> Decisão Arquitetural -> Trade-off de Segurança -> Resultado",
+      "items": [
+        {
+          "id": "m6_s2_1",
+          "text": "Explain why running RAG locally protects sensitive security logs from cloud leaks",
+          "chunk": "Privacidade Local-First",
+          "scene": "🏠🔒",
+          "scene_en": "Private local AI workstation keeping confidential logs inside perimeter",
+          "scene_pt": "Estação local mantendo logs confidenciais 100% fora da nuvem pública",
+          "key": "locally",
+          "distractors": [
+            "publicly",
+            "anonymously",
+            "randomly"
+          ],
+          "tip_pt": "Empresas valorizam muito quem entende privacidade de dados (LGPD) e sabe explicar por que IA local evita vazamento de logs.",
+          "text_pt": "Explicar por que executar RAG localmente protege logs de segurança sensíveis de vazamentos na nuvem"
+        },
+        {
+          "id": "m6_s2_2",
+          "text": "Structure interview stories using the STAR method for clear technical impact",
+          "chunk": "Método STAR em entrevistas",
+          "scene": "⭐🎤",
+          "scene_en": "Four-step STAR presentation card highlighting Situation, Task, Action, Result",
+          "scene_pt": "Cartão do método STAR organizando Situação, Tarefa, Ação e Resultado",
+          "key": "STAR",
+          "distractors": [
+            "ICMP",
+            "BIOS",
+            "DHCP"
+          ],
+          "tip_pt": "STAR (Situação, Tarefa, Ação, Resultado) transforma seus projetos de estudo em respostas objetivas de nível profissional.",
+          "text_pt": "Estruture histórias de entrevistas usando o método STAR para um impacto técnico claro"
+        },
+        {
+          "id": "m6_s2_3",
+          "text": "Explain Defense in Depth as layering multiple independent security controls together",
+          "chunk": "Defesa em Profundidade",
+          "scene": "🧅🛡️",
+          "scene_en": "Concentric security shield rings protecting core data from layered threats",
+          "scene_pt": "Camadas concêntricas de defesa protegendo ativos mesmo se uma falhar",
+          "key": "Defense in Depth",
+          "distractors": [
+            "Single Point",
+            "Flat Network",
+            "Open Access"
+          ],
+          "tip_pt": "Nunca dependa de um único controle: combine MFA, firewall, segmentação, monitoramento SIEM e backups imutáveis.",
+          "text_pt": "Explicar a Defesa em Profundidade como a camada de múltiplos controles de segurança independentes"
+        },
+        {
+          "id": "m6_s2_4",
+          "text": "Define the CIA Triad as Confidentiality, Integrity, and Availability of systems",
+          "chunk": "Tríade CIA (Confidencialidade, Integridade, Disponibilidade)",
+          "scene": "🔺🛡️",
+          "scene_en": "Balanced security triangle connecting Confidentiality, Integrity, and Availability",
+          "scene_pt": "Triângulo da Tríade CIA equilibrando Confidencialidade, Integridade e Disponibilidade",
+          "key": "CIA Triad",
+          "distractors": [
+            "OSI Cable",
+            "RGB Model",
+            "SQL Join"
+          ],
+          "tip_pt": "Toda decisão de cibersegurança protege um ou mais pilares da Tríade CIA: sigilo (C), não-adulteração (I) e continuidade (A).",
+          "text_pt": "Definir o Triângulo CIA como Confidencialidade, Integridade e Disponibilidade de sistemas"
+        },
+        {
+          "id": "m6_s2_5",
+          "text": "Describe the difference between vulnerability, threat, and overall business risk",
+          "chunk": "Vulnerabilidade vs Ameaça vs Risco",
+          "scene": "⚖️📊",
+          "scene_en": "Risk assessment scale weighing vulnerability likelihood against business impact",
+          "scene_pt": "Balança de risco combinando vulnerabilidade, ameaça e impacto no negócio",
+          "key": "risk",
+          "distractors": [
+            "pixel",
+            "frame",
+            "cache"
+          ],
+          "tip_pt": "Vulnerabilidade é a brecha; Ameaça é quem pode explorá-la; Risco é a probabilidade combinada com o impacto para o negócio.",
+          "text_pt": "Descrever a diferença entre vulnerabilidade, ameaça e risco de negócios geral"
+        },
+        {
+          "id": "m6_s2_6",
+          "text": "Articulate security trade-offs clearly between usability, performance, and strict hardening",
+          "chunk": "Trade-offs de arquitetura",
+          "scene": "🎛️🛡️",
+          "scene_en": "Balanced control sliders calibrating security hardening and user experience",
+          "scene_pt": "Controles equilibrando segurança rigorosa, desempenho e usabilidade",
+          "key": "trade-offs",
+          "distractors": [
+            "backdoors",
+            "downtimes",
+            "rollbacks"
+          ],
+          "tip_pt": "Mostrar que você entende trade-offs (ex.: UX vs segurança, CPU vs VRAM) diferencia um analista maduro em entrevistas.",
+          "text_pt": "Articule claramente os compromissos de segurança entre usabilidade, desempenho e endurecimento rígido"
+        }
+      ]
+    },
+    "m6_s3": {
+      "concept_pt": "Documente e publique projetos no GitHub com padrão profissional: README claro, arquitetura visual, testes automatizados e segurança verificada.",
+      "pattern": "README + Arquitetura + Testes + Pre-commit Clean -> Portfólio",
+      "items": [
+        {
+          "id": "m6_s3_1",
+          "text": "Write a clear README explaining architecture, setup commands, and security controls",
+          "chunk": "README de portfólio profissional",
+          "scene": "📘✨",
+          "scene_en": "Clean project documentation blueprint with architecture diagram and setup steps",
+          "scene_pt": "Documentação README clara com diagrama de arquitetura e passos de execução",
+          "key": "README",
+          "distractors": [
+            "shadow",
+            "passwd",
+            "swapfile"
+          ],
+          "tip_pt": "Recrutadores julgam seu GitHub nos primeiros 30 segundos pelo README: inclua objetivo, arquitetura, prints e como rodar.",
+          "text_pt": "Escreva um README claro explicando a arquitetura, os comandos de configuração e os controles de segurança"
+        },
+        {
+          "id": "m6_s3_2",
+          "text": "Include automated smoke tests to prove every API endpoint works reliably",
+          "chunk": "Testes automatizados (Smoke Tests)",
+          "scene": "🧪✅",
+          "scene_en": "Automated test suite lighting up green checkmarks across API routes",
+          "scene_pt": "Suíte de testes automatizados validando todos os endpoints da aplicação",
+          "key": "smoke tests",
+          "distractors": [
+            "manual guesses",
+            "random clicks",
+            "plain notes"
+          ],
+          "tip_pt": "Ter scripts de teste reproduzíveis prova qualidade de engenharia e evita regressões ao adicionar novos recursos.",
+          "text_pt": "Inclua testes automáticos para provar que todos os pontos de extremidade da API funcionam de forma confiável"
+        },
+        {
+          "id": "m6_s3_3",
+          "text": "Use conventional commit messages like feat or fix for readable history",
+          "chunk": "Conventional Commits (feat/fix/docs)",
+          "scene": "🏷️🌿",
+          "scene_en": "Organized Git timeline tagged with feat, fix, and security badges",
+          "scene_pt": "Histórico Git organizado com prefixos padronizados feat, fix e docs",
+          "key": "conventional commit",
+          "distractors": [
+            "blank message",
+            "temp upload",
+            "final v2"
+          ],
+          "tip_pt": "Prefixos como feat:, fix:, docs: e security: tornam seu histórico fácil de auditar por qualquer equipe.",
+          "text_pt": "Use mensagens de commit convencionais como feat ou fix para uma história legível"
+        },
+        {
+          "id": "m6_s3_4",
+          "text": "Pin software dependencies and run vulnerability audits before releasing updates",
+          "chunk": "Auditoria de dependências (SCA)",
+          "scene": "📦🔍",
+          "scene_en": "Dependency scanner checking project packages against known CVE database",
+          "scene_pt": "Scanner verificando bibliotecas do projeto contra vulnerabilidades conhecidas",
+          "key": "vulnerability audits",
+          "distractors": [
+            "font swaps",
+            "theme toggles",
+            "icon packs"
+          ],
+          "tip_pt": "Ferramentas de SCA (como pip-audit ou Dependabot) alertam quando alguma biblioteca do projeto ganha uma CVE crítica.",
+          "text_pt": "Fixe as dependências do software e realize auditorias de vulnerabilidades antes de liberar atualizações"
+        },
+        {
+          "id": "m6_s3_5",
+          "text": "Document your home lab topology and lessons learned in public write-ups",
+          "chunk": "Write-ups técnicos de laboratório",
+          "scene": "✍️🛡️",
+          "scene_en": "Technical lab journal showcasing network topology and defensive findings",
+          "scene_pt": "Artigo técnico documentando topologia de laboratório e aprendizados de defesa",
+          "key": "write-ups",
+          "distractors": [
+            "passwords",
+            "invoices",
+            "cookies"
+          ],
+          "tip_pt": "Publicar write-ups de laboratórios autorizados (TryHackMe, PortSwigger, Juice Shop) constrói autoridade real na área.",
+          "text_pt": "Documente sua topologia de laboratório doméstico e as lições aprendidas em publicações públicas"
+        },
+        {
+          "id": "m6_s3_6",
+          "text": "Keep a continuous learning loop combining hands-on labs, SRS, and documentation",
+          "chunk": "Ciclo contínuo: Labs + SRS + Docs",
+          "scene": "🚀🏆",
+          "scene_en": "Upward mastery loop uniting practical labs, spaced repetition, and portfolio",
+          "scene_pt": "Ciclo de evolução contínua unindo labs práticos, revisão SRS e portfólio",
+          "key": "continuous learning",
+          "distractors": [
+            "static reading",
+            "passive copying",
+            "skipping practice"
+          ],
+          "tip_pt": "Em cibersegurança, combinar prática em laboratório + revisão espaçada (SM-2) + documentação consolida retenção de longo prazo.",
+          "text_pt": "Manter um ciclo contínuo de aprendizado combinando laboratórios práticos, especificações de requisitos de sistema e documentação"
+        }
+      ]
+    }
+  }
+}

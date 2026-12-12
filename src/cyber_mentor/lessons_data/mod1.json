@@ -1,0 +1,312 @@
+{
+  "module_id": "mod1",
+  "title": "Sua Máquina, GPU e Terminal",
+  "stages": {
+    "m1_s1": {
+      "concept_pt": "Entenda como a GPU (VRAM + CUDA) acelera modelos locais de IA em paralelo enquanto a CPU coordena o sistema.",
+      "pattern": "nvidia-smi -> monitorar VRAM, temperatura e uso CUDA",
+      "items": [
+        {
+          "id": "m1_s1_1",
+          "text": "Run nvidia-smi to inspect live VRAM usage and GPU temperature",
+          "chunk": "nvidia-smi (telemetria GPU)",
+          "scene": "🖥️⚡",
+          "scene_en": "GPU telemetry monitor showing VRAM gauge and thermal status",
+          "scene_pt": "Painel de telemetria da GPU exibindo consumo de VRAM e temperatura",
+          "key": "nvidia-smi",
+          "distractors": [
+            "ipconfig",
+            "netstat",
+            "lsblk"
+          ],
+          "tip_pt": "nvidia-smi mostra em tempo real quanto da VRAM de 8 GB da RTX 4060 está ocupada, além da temperatura e uso de CUDA.",
+          "text_pt": "Execute nvidia-smi para verificar o uso atual da VRAM e a temperatura da GPU"
+        },
+        {
+          "id": "m1_s1_2",
+          "text": "Keep the entire model inside VRAM for fast local token generation",
+          "chunk": "VRAM dedicada (8 GB)",
+          "scene": "🧠💾",
+          "scene_en": "High-speed GPU memory chip holding neural model blocks",
+          "scene_pt": "Chip de VRAM dedicada armazenando o modelo local em alta velocidade",
+          "key": "VRAM",
+          "distractors": [
+            "BIOS",
+            "SWAP",
+            "DHCP"
+          ],
+          "tip_pt": "Quando o LLM cabe 100% na VRAM da GPU, a geração roda em alta velocidade (~45 tokens/s); se vazar para a RAM, fica muito mais lenta.",
+          "text_pt": "Manter todo o modelo na VRAM para geração rápida de tokens locais"
+        },
+        {
+          "id": "m1_s1_3",
+          "text": "CUDA cores execute thousands of parallel matrix operations on the GPU",
+          "chunk": "CUDA (computação paralela)",
+          "scene": "⚙️🚀",
+          "scene_en": "Parallel compute grid processing neural matrices simultaneously",
+          "scene_pt": "Grade de núcleos CUDA processando matrizes em paralelo na GPU",
+          "key": "CUDA",
+          "distractors": [
+            "ICMP",
+            "SMTP",
+            "BIOS"
+          ],
+          "tip_pt": "CUDA é a plataforma da NVIDIA que permite ao Ollama e ao PyTorch executarem bilhões de cálculos paralelos na RTX 4060.",
+          "text_pt": "Os núcleos CUDA executam milhares de operações matriciais paralelas na GPU"
+        },
+        {
+          "id": "m1_s1_4",
+          "text": "Run ONNX embeddings on the CPU to save precious GPU VRAM",
+          "chunk": "Embeddings ONNX na CPU",
+          "scene": "⚖️🧩",
+          "scene_en": "Balanced workload splitting embeddings on CPU and LLM on GPU",
+          "scene_pt": "Divisão inteligente: embeddings leves na CPU e LLM pesado na GPU",
+          "key": "CPU",
+          "distractors": [
+            "DNS",
+            "ARP",
+            "NTP"
+          ],
+          "tip_pt": "Rodar embeddings ONNX na CPU (~15 ms) deixa 100% da VRAM da placa de vídeo livre para o modelo de linguagem responder rápido.",
+          "text_pt": "Execute as embeddings ONNX no CPU para economizar VRAM preciosa da GPU"
+        },
+        {
+          "id": "m1_s1_5",
+          "text": "Use 1.1.1.1 or Quad9 DNS to block malicious domains automatically",
+          "chunk": "DNS seguro (Quad9 9.9.9.9)",
+          "scene": "🌐🛡️",
+          "scene_en": "DNS resolver shield filtering malicious domain queries",
+          "scene_pt": "Resolvedor DNS com escudo bloqueando domínios maliciosos automaticamente",
+          "key": "DNS",
+          "distractors": [
+            "GPU",
+            "RAM",
+            "USB"
+          ],
+          "tip_pt": "Servidores DNS seguros como Quad9 (9.9.9.9) bloqueiam domínios conhecidos de phishing e malware antes mesmo da conexão abrir.",
+          "text_pt": "Use o DNS 1.1.1.1 ou Quad9 para bloquear automaticamente domínios maliciosos"
+        },
+        {
+          "id": "m1_s1_6",
+          "text": "Configure a local SSD pagefile so heavy security VMs never crash",
+          "chunk": "Pagefile (memória virtual)",
+          "scene": "💿🛡️",
+          "scene_en": "SSD virtual memory safety buffer supporting virtual machines",
+          "scene_pt": "Buffer de memória virtual no SSD protegendo VMs contra travamentos",
+          "key": "pagefile",
+          "distractors": [
+            "rootkit",
+            "keylogger",
+            "webhook"
+          ],
+          "tip_pt": "O pagefile no SSD atua como margem de segurança quando você roda várias VMs de laboratório e containers ao mesmo tempo.",
+          "text_pt": "Configure um SSD local de página para que as VMs de segurança pesadas nunca caiam"
+        }
+      ]
+    },
+    "m1_s2": {
+      "concept_pt": "Domine o Ollama local, quantização Q4_K_M e verificação de carga 100% GPU para rodar tutores de cibersegurança offline.",
+      "pattern": "ollama list | ollama ps | ollama run cyber-tutor",
+      "items": [
+        {
+          "id": "m1_s2_1",
+          "text": "Run ollama ps to confirm the model runs 100 percent GPU",
+          "chunk": "ollama ps (confirmar GPU)",
+          "scene": "🦙📊",
+          "scene_en": "Terminal status showing local LLM loaded completely on GPU",
+          "scene_pt": "Terminal exibindo modelo local carregado 100% na placa de vídeo",
+          "key": "ollama ps",
+          "distractors": [
+            "git status",
+            "apt update",
+            "ping localhost"
+          ],
+          "tip_pt": "O comando ollama ps mostra quais modelos estão ativos na memória agora e a porcentagem exata rodando em GPU vs CPU.",
+          "text_pt": "Execute ollama ps para confirmar que o modelo está rodando 100% na GPU"
+        },
+        {
+          "id": "m1_s2_2",
+          "text": "Use ollama list to inspect all locally installed language models",
+          "chunk": "ollama list (modelos locais)",
+          "scene": "📋🦙",
+          "scene_en": "Inventory list of downloaded local AI models and sizes",
+          "scene_pt": "Lista de modelos de IA baixados localmente e seus tamanhos em disco",
+          "key": "ollama list",
+          "distractors": [
+            "docker ps",
+            "nmap -sV",
+            "ssh-keygen"
+          ],
+          "tip_pt": "ollama list exibe o nome, o tamanho em GB e a data de atualização de todos os modelos salvos no seu computador.",
+          "text_pt": "Use ollama list para inspecionar todos os modelos de linguagem instalados localmente"
+        },
+        {
+          "id": "m1_s2_3",
+          "text": "Q4_K_M quantization compresses weights so 7B models fit in 8GB",
+          "chunk": "Quantização Q4_K_M",
+          "scene": "🗜️⚡",
+          "scene_en": "Compression press shrinking large neural weights into compact blocks",
+          "scene_pt": "Compressão inteligente reduzindo pesos do modelo para caber em 8 GB",
+          "key": "quantization",
+          "distractors": [
+            "spoofing",
+            "phishing",
+            "sniffing"
+          ],
+          "tip_pt": "Quantização (como Q4_K_M) reduz a precisão numérica dos pesos para economizar VRAM preservando quase toda a qualidade.",
+          "text_pt": "A quantização Q4_K_M comprime os pesos para que modelos de 7B cabem em 8GB"
+        },
+        {
+          "id": "m1_s2_4",
+          "text": "A Modelfile defines the system prompt and parameters for cyber-tutor",
+          "chunk": "Modelfile (receita do agente)",
+          "scene": "📄🔧",
+          "scene_en": "Blueprint file configuring AI persona rules and temperature",
+          "scene_pt": "Arquivo de configuração definindo regras, persona e temperatura da IA",
+          "key": "Modelfile",
+          "distractors": [
+            "Dockerfile",
+            "Makefile",
+            "Hostsfile"
+          ],
+          "tip_pt": "O Modelfile é a receita do Ollama que fixa o prompt de sistema, contexto e temperatura do seu assistente cyber-tutor.",
+          "text_pt": "Um Modelfile define o prompt do sistema e os parâmetros para o tutor cibernético"
+        },
+        {
+          "id": "m1_s2_5",
+          "text": "Bind Ollama to 127.0.0.1 so external network hosts cannot connect",
+          "chunk": "Bind em localhost (127.0.0.1)",
+          "scene": "🔒🏠",
+          "scene_en": "Localhost padlock restricting API access strictly to this machine",
+          "scene_pt": "Cadeado de localhost restringindo o acesso da API apenas à sua máquina",
+          "key": "127.0.0.1",
+          "distractors": [
+            "0.0.0.0",
+            "255.255.255.255",
+            "8.8.8.8"
+          ],
+          "tip_pt": "Escutar apenas em 127.0.0.1 impede que outros dispositivos da rede acessem sua API local do Ollama sem autorização.",
+          "text_pt": "Vincule o Ollama a 127.0.0.1 para que hosts de rede externos não possam se conectar"
+        },
+        {
+          "id": "m1_s2_6",
+          "text": "Enable Flash Attention to reduce KV cache memory in long chats",
+          "chunk": "Flash Attention & KV Cache",
+          "scene": "⚡🧠",
+          "scene_en": "Lightning bolt optimizing memory blocks inside attention cache",
+          "scene_pt": "Otimização de atenção compactando o KV Cache em conversas longas",
+          "key": "Flash Attention",
+          "distractors": [
+            "Port Mirroring",
+            "ARP Poisoning",
+            "SQL Injection"
+          ],
+          "tip_pt": "Flash Attention e quantização de KV Cache reduzem o consumo de VRAM quando você cola logs extensos no chat.",
+          "text_pt": "Habilite a Atenção em Flash para reduzir a memória do cache de KV em conversas longas"
+        }
+      ]
+    },
+    "m1_s3": {
+      "concept_pt": "Inicie seu ambiente Ubuntu no WSL2 e execute os primeiros comandos de inspeção de sistema e rede.",
+      "pattern": "wsl -d Ubuntu-24.04 | pwd | ls -la | ss -tulnp",
+      "items": [
+        {
+          "id": "m1_s3_1",
+          "text": "Launch Ubuntu inside Windows using WSL2 without dual boot overhead",
+          "chunk": "WSL2 (Linux no Windows)",
+          "scene": "🐧🪟",
+          "scene_en": "Linux terminal environment running smoothly inside Windows host",
+          "scene_pt": "Terminal Linux rodando integrado dentro do Windows via WSL2",
+          "key": "WSL2",
+          "distractors": [
+            "BIOS",
+            "UEFI",
+            "SMTP"
+          ],
+          "tip_pt": "O WSL2 executa um kernel Linux real integrado ao Windows, ideal para praticar comandos de segurança e scripts Bash.",
+          "text_pt": "Executar o Ubuntu dentro do Windows usando o WSL2 sem overhead de boot duplo"
+        },
+        {
+          "id": "m1_s3_2",
+          "text": "Type pwd to print the exact working directory path in Linux",
+          "chunk": "pwd (diretório atual)",
+          "scene": "📍📁",
+          "scene_en": "Location pin highlighting current directory path in file tree",
+          "scene_pt": "Marcador de localização mostrando o caminho da pasta atual no Linux",
+          "key": "pwd",
+          "distractors": [
+            "rm",
+            "kill",
+            "dd"
+          ],
+          "tip_pt": "pwd (Print Working Directory) sempre confirma em qual pasta você está antes de editar ou remover qualquer arquivo.",
+          "text_pt": "Digite pwd para imprimir o caminho exato do diretório de trabalho no Linux"
+        },
+        {
+          "id": "m1_s3_3",
+          "text": "Run ls -la to reveal hidden files and exact permission bits",
+          "chunk": "ls -la (arquivos ocultos + permissões)",
+          "scene": "👁️📄",
+          "scene_en": "Magnifying glass uncovering hidden dotfiles and rwx permissions",
+          "scene_pt": "Lupa revelando arquivos ocultos iniciados por ponto e permissões rwx",
+          "key": "ls -la",
+          "distractors": [
+            "cd ..",
+            "mkdir -p",
+            "echo $HOME"
+          ],
+          "tip_pt": "A flag -a mostra arquivos ocultos (como .bashrc e .ssh) e -l exibe permissões, dono, tamanho e data.",
+          "text_pt": "Execute ls -la para revelar arquivos ocultos e bits de permissão exatos"
+        },
+        {
+          "id": "m1_s3_4",
+          "text": "Use ps aux to audit all active processes running on Linux",
+          "chunk": "ps aux (auditoria de processos)",
+          "scene": "⚙️🔍",
+          "scene_en": "Process monitor radar scanning running Linux daemons and PIDs",
+          "scene_pt": "Monitor de processos inspecionando serviços ativos e PIDs no Linux",
+          "key": "ps aux",
+          "distractors": [
+            "touch",
+            "rmdir",
+            "clear"
+          ],
+          "tip_pt": "Em investigações de incidentes, ps aux ajuda a localizar processos suspeitos, shells reversos ou binários rodando de /tmp.",
+          "text_pt": "Use ps aux para auditoria de todos os processos ativos rodando no Linux"
+        },
+        {
+          "id": "m1_s3_5",
+          "text": "Execute ss -tulnp to inspect open listening TCP and UDP ports",
+          "chunk": "ss -tulnp (portas abertas)",
+          "scene": "🔌🛡️",
+          "scene_en": "Network port panel revealing listening TCP and UDP sockets",
+          "scene_pt": "Painel de rede listando portas TCP e UDP abertas e seus processos",
+          "key": "ss -tulnp",
+          "distractors": [
+            "cat /etc/hosts",
+            "uname -a",
+            "history"
+          ],
+          "tip_pt": "ss -tulnp é o substituto moderno do netstat: mostra portas em escuta (TCP/UDP), números de porta e qual programa abriu cada uma.",
+          "text_pt": "Execute ss -tulnp para inspecionar os ports TCP e UDP abertos e ouvindo"
+        },
+        {
+          "id": "m1_s3_6",
+          "text": "Check network interfaces and assigned IP addresses using ip a",
+          "chunk": "ip a (interfaces de rede)",
+          "scene": "🌐🖧",
+          "scene_en": "Network adapter card displaying IPv4 interface addresses",
+          "scene_pt": "Placa de rede exibindo interfaces e endereços IP ativos no host",
+          "key": "ip a",
+          "distractors": [
+            "df -h",
+            "free -m",
+            "whoami"
+          ],
+          "tip_pt": "ip a (ou ip addr) mostra suas interfaces de rede (eth0, lo, docker0) e o endereço IP da sua máquina no laboratório.",
+          "text_pt": "Verifique as interfaces de rede e os endereços IP atribuídos usando ip a"
+        }
+      ]
+    }
+  }
+}
